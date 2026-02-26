@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REP Manifesto — Interactive Graph</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #06090f;
+    color: #e0e0e0;
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ── Background grid ── */
+  #bg-canvas {
+    position: fixed; inset: 0; z-index: 0;
+    pointer-events: none;
+    opacity: 0.12;
+    background:
+      radial-gradient(ellipse at 30% 40%, rgba(0,212,170,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 60%, rgba(179,136,255,0.1) 0%, transparent 55%);
+  }
+
+  /* ── SVG Graph ── */
+  #graph-container { position: fixed; inset: 0; z-index: 1; }
+  svg { width: 100%; height: 100%; cursor: grab; }
+  svg:active { cursor: grabbing; }
+
+  .link {
+    stroke-opacity: 0.2;
+    stroke-width: 1.2;
+    fill: none;
+  }
+  .link.highlighted { stroke-opacity: 0.7; stroke-width: 2; }
+  .link.dimmed { stroke-opacity: 0.04; }
+
+  .node-circle {
+    cursor: pointer;
+    transition: filter 0.3s;
+  }
+  .node-circle:hover { filter: brightness(1.3); }
+  .node-circle.dimmed { opacity: 0.12; }
+  .node-circle.highlighted { opacity: 1; }
+
+  .node-label {
+    font-size: 10px;
+    font-weight: 500;
+    fill: #c0c8d8;
+    pointer-events: none;
+    text-anchor: middle;
+    dominant-baseline: central;
+    opacity: 0.85;
+  }
+  .node-label.dimmed { opacity: 0.08; }
+  .node-label.highlighted { opacity: 1; fill: #fff; }
+
+  .node-ring {
+    fill: none;
+    stroke-width: 2;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .node-ring.active { opacity: 0.6; animation: pulse-ring 2s ease-in-out infinite; }
+
+  @keyframes pulse-ring {
+    0%, 100% { r: attr(r); opacity: 0.6; }
+    50% { opacity: 0.2; }
+  }
+
+  /* ── Header ── */
+  #header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 20px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(6,9,15,0.9) 0%, transparent 100%);
+  }
+  #header > * { pointer-events: auto; }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+  .logo span { color: #00d4aa; }
+  .subtitle {
+    font-size: 11px; color: #6b7a90; margin-top: 2px;
+    font-weight: 400; letter-spacing: 0.3px;
+  }
+
+  #controls {
+    display: flex; gap: 10px; align-items: center;
+  }
+  .btn {
+    padding: 8px 16px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: #c0c8d8;
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    backdrop-filter: blur(10px);
+  }
+  .btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .btn.active { background: rgba(0,212,170,0.15); border-color: rgba(0,212,170,0.4); color: #00d4aa; }
+
+  /* ── Chapter Legend ── */
+  #legend {
+    position: fixed; bottom: 20px; left: 24px; z-index: 100;
+    display: flex; flex-wrap: wrap; gap: 6px;
+    pointer-events: auto;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    color: #8894a6;
+  }
+  .legend-item:hover, .legend-item.active {
+    background: rgba(255,255,255,0.08);
+    color: #e0e0e0;
+  }
+  .legend-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+
+  /* ── Detail Panel ── */
+  #panel {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 200;
+    width: 420px; max-width: 90vw;
+    background: rgba(10, 14, 24, 0.92);
+    backdrop-filter: blur(30px);
+    border-left: 1px solid rgba(255,255,255,0.06);
+    transform: translateX(100%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  #panel.open { transform: translateX(0); }
+
+  #panel-close {
+    position: absolute; top: 16px; right: 16px;
+    width: 32px; height: 32px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px;
+    color: #8894a6; font-size: 18px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; z-index: 10;
+  }
+  #panel-close:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+  #panel-content { padding: 32px 28px 20px; flex: 1; overflow-y: auto; }
+
+  .panel-chapter {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+  }
+  .panel-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.3;
+    margin-bottom: 20px;
+  }
+  .panel-quote {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #a0aab8;
+    padding: 16px 0 16px 20px;
+    border-left: 2px solid rgba(255,255,255,0.1);
+    margin-bottom: 24px;
+  }
+  .panel-description {
+    font-size: 14px;
+    line-height: 1.75;
+    color: #8894a6;
+    margin-bottom: 28px;
+  }
+  .panel-connections-title {
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px;
+    color: #5a6578; margin-bottom: 10px;
+  }
+  .panel-connection {
+    display: inline-block;
+    padding: 5px 12px;
+    margin: 3px 4px 3px 0;
+    border-radius: 20px;
+    font-size: 12px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: #8894a6;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .panel-connection:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+  /* ── Journey Navigation ── */
+  #journey-nav {
+    display: none; gap: 8px; align-items: center; justify-content: center;
+    padding: 16px 28px 20px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    background: rgba(10, 14, 24, 0.95);
+    flex-shrink: 0;
+  }
+  #journey-nav.visible { display: flex; }
+  .journey-btn {
+    width: 40px; height: 40px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(6,9,15,0.8);
+    backdrop-filter: blur(10px);
+    color: #c0c8d8;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .journey-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .journey-btn:disabled { opacity: 0.3; cursor: default; }
+  #journey-counter {
+    font-size: 12px; color: #5a6578;
+    min-width: 50px; text-align: center;
+  }
+
+  /* ── Intro Overlay ── */
+  #intro-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(6,9,15,0.95);
+    backdrop-filter: blur(20px);
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.5s;
+  }
+  #intro-overlay.hidden { opacity: 0; pointer-events: none; }
+  #intro-box {
+    max-width: 520px; text-align: center; padding: 40px;
+  }
+  #intro-box h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px; color: #fff;
+    margin-bottom: 8px;
+  }
+  #intro-box h1 span { color: #00d4aa; }
+  #intro-box .intro-sub {
+    font-size: 15px; color: #6b7a90;
+    margin-bottom: 32px; line-height: 1.6;
+  }
+  #intro-box .intro-authors {
+    font-size: 12px; color: #4a5568;
+    margin-bottom: 36px; letter-spacing: 0.5px;
+  }
+  .intro-buttons { display: flex; gap: 12px; justify-content: center; }
+  .intro-btn {
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+  }
+  .intro-btn.primary {
+    background: #00d4aa;
+    color: #06090f;
+  }
+  .intro-btn.primary:hover { background: #00eabc; transform: translateY(-1px); }
+  .intro-btn.secondary {
+    background: rgba(255,255,255,0.06);
+    color: #c0c8d8;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .intro-btn.secondary:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+  /* ── Progress bar for journey ── */
+  #progress-bar {
+    position: fixed; top: 0; left: 0; z-index: 300;
+    height: 2px; background: #00d4aa;
+    transition: width 0.4s ease;
+    width: 0;
+  }
+
+  /* ── Tooltip ── */
+  #tooltip {
+    position: fixed; z-index: 400;
+    padding: 8px 14px;
+    background: rgba(15,20,35,0.95);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    font-size: 12px; color: #e0e0e0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    max-width: 220px;
+    backdrop-filter: blur(10px);
+  }
+  #tooltip.visible { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="bg-canvas"></div>
+<div id="progress-bar"></div>
+
+<div id="header">
+  <div>
+    <div class="logo"><span>REP</span> Manifesto</div>
+    <div class="subtitle">Reputation Empowers Persona — Interactive Idea Graph</div>
+  </div>
+  <div id="controls">
+    <button class="btn" id="btn-journey" title="Guided tour through ideas">Journey</button>
+    <button class="btn" id="btn-reset" title="Reset view">Reset</button>
+  </div>
+</div>
+
+<div id="legend"></div>
+
+<div id="graph-container">
+  <svg id="graph">
+    <defs>
+      <filter id="glow">
+        <feGaussianBlur stdDeviation="4" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+      <filter id="glow-strong">
+        <feGaussianBlur stdDeviation="8" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+  </svg>
+</div>
+
+<div id="panel">
+  <button id="panel-close">&times;</button>
+  <div id="panel-content"></div>
+  <div id="journey-nav">
+    <button class="journey-btn" id="journey-prev" title="Previous (Left arrow)">&#8592;</button>
+    <span id="journey-counter"></span>
+    <button class="journey-btn" id="journey-next" title="Next (Right arrow)">&#8594;</button>
+  </div>
+</div>
+
+
+<div id="tooltip"></div>
+
+<div id="intro-overlay">
+  <div id="intro-box">
+    <h1><span>REP</span> Manifesto</h1>
+    <p class="intro-sub">
+      An interactive journey through the ideas of Reputation Empowers Persona.
+      Explore how trust evolved from tribal fires to blockchain,
+      and why reputation is the missing coordination layer of the internet.
+    </p>
+    <p class="intro-authors">By Max Choly, Vadim Koleoshkin &amp; Denis Dubynin</p>
+    <div class="intro-buttons">
+      <button class="intro-btn primary" id="intro-journey">Start Journey</button>
+      <button class="intro-btn secondary" id="intro-explore">Explore Freely</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════
+
+const CHAPTERS = {
+  1: { name: "Introduction", color: "#FFD166" },
+  2: { name: "Reputation Through Eras", color: "#E07B39" },
+  3: { name: "Modern Internet & Future", color: "#4A9EFF" },
+  4: { name: "Introduction to REP", color: "#00D4AA" },
+  5: { name: "Liquid Reputation", color: "#06D6A0" },
+  6: { name: "AI Agents & Agency", color: "#B388FF" },
+  7: { name: "The Mycelium of Trust", color: "#76FF03" }
+};
+
+const nodes = [
+  // ── Chapter 1: Introduction ──
+  {
+    id: "reputation-core", label: "Reputation", chapter: 1, size: 3,
+    quote: "Reputation is a social game where every introduction and transaction matters.",
+    description: "Reputation is as fundamental to civilization as water and language. We depend on it because trust is society's glue, shaping progress, coordination, and even happiness. Yet today, this vital tool feels broken."
+  },
+  {
+    id: "triple-current", label: "Water \u00b7 Language \u00b7 Reputation", chapter: 1, size: 1.8,
+    quote: "Water enables life, language enables interaction, reputation enables coordination; from this triple current flow culture, power, and economics.",
+    description: "Three primal forces sustain human civilization. Water sustains our bodies, language lets us share thoughts, and reputation enables us to coordinate. Together they form the foundation from which culture, power, and economics emerge."
+  },
+  {
+    id: "broken-trust", label: "Broken Trust", chapter: 1, size: 2,
+    quote: "A tool of coordination has become a simulacrum of trust. All packaging, no substance.",
+    description: "Once direct and peer-to-peer, reputation is now fragmented across government ledgers, websites, and opaque algorithms \u2014 vulnerable to deletion, distortion, and forgery. As AI can mimic nearly every human action online, modern reputation is a blindfolded game."
+  },
+  {
+    id: "mycelium-metaphor", label: "Mycelium Metaphor", chapter: 1, size: 2.2,
+    quote: "Mycelium is not just a metaphor; it is nature\u2019s living decentralization. With no central brain, still it decides, reroutes, and heals through local links.",
+    description: "The reputation system of the future must grow like mycelium: unifying our scattered selves, connecting us to others, bringing transparency, and scaling organically. Like a resilient peer-to-peer network, it spreads by contribution, not command."
+  },
+
+  // ── Chapter 2: Reputation Through Eras ──
+  {
+    id: "oral-traditions", label: "Oral Traditions", chapter: 2, size: 2.2,
+    quote: "If I stay and fight, I shall not return alive, but my name will live forever. \u2014 Achilles",
+    description: "In tribal societies, reputation lived in the spoken word. Around fires and under open skies, a person's name was a story carried on the breath of elders. To be remembered was the highest honor \u2014 heroes risked their lives for kleos, the glory that lives in song."
+  },
+  {
+    id: "writing-civilizations", label: "Writing & Civilizations", chapter: 2, size: 2,
+    quote: "I will set up my name where the names of famous men are written. \u2014 Gilgamesh",
+    description: "Writing expanded reputation beyond the tribe, etching legacy into clay, stone, and papyrus. A person's deeds could be recorded and read across distant lands and future eras. But the pen could mythologize or manipulate as easily as preserve."
+  },
+  {
+    id: "medieval-honor", label: "Medieval Honor", chapter: 2, size: 1.8,
+    quote: "To lose one\u2019s good name was a fate worse than death.",
+    description: "In feudal societies, reputation was entwined with honor, lineage, and faith. A knight's chivalry, a samurai's Bushid\u014d, the Chinese concept of mianzi (face) \u2014 reputation was life's meta-currency, guarded by duels, oaths, law, and the threat of public shame."
+  },
+  {
+    id: "printing-revolution", label: "Printing Revolution", chapter: 2, size: 2,
+    quote: "Reputation had become a printed mirror \u2014 one\u2019s image reflected in the minds of people one would never meet.",
+    description: "The printing press jolted reputation into a new scale. Stories and scandals traveled faster and farther than ever. A pamphlet could ruin a rival's name overnight or lionize a leader. Reputation's reach expanded, but so did the ability to manipulate it."
+  },
+
+  // ── Chapter 3: Modern Internet & Future ──
+  {
+    id: "internet-era", label: "The Internet Era", chapter: 3, size: 2.5,
+    quote: "Suddenly everyone can broadcast information globally, and everyone can be a receiver and a source of reputational signals.",
+    description: "The internet upended everything about reputation. It became fast, global, and often faceless. We gained unprecedented connectivity but lost the intimate, contextual trust of small communities. Reputation is no longer confined to village gossip \u2014 it became a global currency of trust."
+  },
+  {
+    id: "fragmented-identity", label: "168 Fragmented Identities", chapter: 3, size: 2,
+    quote: "The average person today has to juggle passwords and logins for around 168 different online accounts.",
+    description: "Our digital identity is splintered across countless platforms. A five-star rating on one means nothing on another. We don't truly own our reputational data \u2014 companies do. Platforms can change or delete our profiles at will, severing hard-won trust."
+  },
+  {
+    id: "bot-invasion", label: "Rise of Bots", chapter: 3, size: 1.8,
+    quote: "By 2022, nearly half of all internet traffic was coming from bots, eroding confidence in online interactions.",
+    description: "Not every 'user' online is human. Bots produce fake clicks, followers, and reviews at a scale no tribe ever faced. This floods the web with ghost reputations and illegitimate signals, making it ever harder to know whom to trust."
+  },
+  {
+    id: "crisis-of-trust", label: "Crisis of Trust", chapter: 3, size: 2.2,
+    quote: "Traditional reputation models like star ratings are vulnerable to manipulation, bias, and data breaches.",
+    description: "Studies estimate ~30% of online reviews may be fake. Opaque algorithms amplify controversy over quality. Cancel culture can destroy a person's name overnight. Numbers go up but meaning drains out \u2014 trust becomes a number game rather than nuanced human judgment."
+  },
+  {
+    id: "reputation-silos", label: "Walled Gardens of Trust", chapter: 3, size: 1.8,
+    quote: "Each platform became a walled garden of trust, locking users in.",
+    description: "Every reputation system is built as a silo. eBay ratings, Reddit karma, Uber stars \u2014 each is a separate, non-transferable metric. We must constantly start from zero when entering a new community. Our reputation is locked in corporate databases."
+  },
+  {
+    id: "decentralized-vision", label: "Decentralized Reputation", chapter: 3, size: 2.5,
+    quote: "An 'internet of trust' woven into the internet of information.",
+    description: "A decentralized reputation network could unite fragmented identities into a unified trust layer. Peer-to-peer and community-driven, it would give users a portable, tamper-proof record of trustworthiness \u2014 an 'immortal papyrus' of social capital that no platform can erase."
+  },
+
+  // ── Chapter 4: Introduction to REP ──
+  {
+    id: "rep-protocol", label: "REP Protocol", chapter: 4, size: 3,
+    quote: "REP is a bridge back to the community-driven reputation we lost, but forged anew in blockchain steel.",
+    description: "REP is the collective memory of the tribe, upgraded for the 21st century. An immutable ledger of trust, scaled to billions, owned by everyone. It combines blockchain's permanence with the primordial form of reputation \u2014 belonging to the people, rich in context, and peer-to-peer."
+  },
+  {
+    id: "blockchain-foundation", label: "Blockchain Foundation", chapter: 4, size: 2,
+    quote: "Each transaction carries a signal of reputation. By indexing these signals, we allow users to claim their reputation.",
+    description: "Blockchain enables owning your data through decentralized storage, making it impossible to alter, forge, or delete. Consensus mechanisms via smart contracts allow setting rules and voting using reputation. Zero-knowledge proofs let you prove facts without exposing personal details."
+  },
+  {
+    id: "omnichain", label: "Omnichain & Portable", chapter: 4, size: 2,
+    quote: "If LayerZero\u2019s goal is to connect every contract on every chain, REP\u2019s goal is to connect reputation to every contract on every chain.",
+    description: "REP is designed to be chain-agnostic, uniting networks into a single reputational layer. If you're an experienced DeFi user on EVM and create a new wallet on Solana, DeFi protocols there should recognize your experience \u2014 perhaps even offering an incentive."
+  },
+  {
+    id: "onchain-to-online", label: "Onchain \u2192 Online", chapter: 4, size: 1.8,
+    quote: "We as an industry are aiming for mass adoption, so a direct bridge to mainstream internet users is necessary.",
+    description: "REP bridges crypto and the traditional internet. By connecting Instagram, Airbnb, Spotify accounts, users can leverage their existing influence across networks \u2014 benefiting from blockchain-based reputation without touching crypto directly. Each platform becomes a distribution flywheel."
+  },
+  {
+    id: "shared-interests", label: "Shared Interests Network", chapter: 4, size: 2.2,
+    quote: "Between any two strangers, there are likely common threads \u2014 six degrees of separation through shared passions.",
+    description: "By unlocking siloed identities, we gain peer-to-peer connections based on shared interests. Two strangers who both surf, listen to Slipknot, and study cryptography might trust each other through validated common passions \u2014 enough to spark a collaboration."
+  },
+
+  // ── Chapter 5: Liquid Reputation ──
+  {
+    id: "liquid-reputation", label: "Liquid Reputation", chapter: 5, size: 3,
+    quote: "Liquid Reputation \u2014 value that flows from intangible trust and merit, more fluid than any static currency.",
+    description: "Inspired by Dali paying for meals with signed sketches, Liquid Reputation means reputation as a living signal shaped by actions, context, and community. It is not a fixed score but a flow \u2014 continuously updated, always contextual, earned and re-earned through impact."
+  },
+  {
+    id: "achievements", label: "Achievements & Badges", chapter: 5, size: 2,
+    quote: "Each Achievement is a badge of honor \u2014 a cryptographic token that represents a verifiable milestone.",
+    description: "REP distills signals into portable, composable Achievements. These non-transferable tokens represent verifiable milestones \u2014 writing your first smart contract, onboarding 10 users, co-founding an initiative. They are living credentials that travel with you everywhere."
+  },
+  {
+    id: "graph-architecture", label: "Graph-Centric Architecture", chapter: 5, size: 2.2,
+    quote: "Reputation flows through the network like mycelium through soil.",
+    description: "Every user, community, and smart contract forms a node in an interconnected graph \u2014 the 'Wood Wide Web' of trust. When two people collaborate, it forges a link. Reputation travels along these threads like nutrients through mycelial networks, creating a self-healing trust system."
+  },
+  {
+    id: "gamification", label: "Gamification & XP", chapter: 5, size: 1.8,
+    quote: "Every contribution is an XP gain, every new Achievement is like unlocking a rare item.",
+    description: "Drawing from gaming culture and World of Warcraft, reputation in REP feels like a game. Users have profile pages, trophy cases, and leaderboards. But the grind equates to real-world impact \u2014 helping others, writing code, creating content, fostering community."
+  },
+  {
+    id: "impact-mining", label: "Impact-Mined Tokens", chapter: 5, size: 2,
+    quote: "A Bitcoin of trust minted by proof-of-impact rather than proof-of-work.",
+    description: "The REP token is impact-mined: new tokens come into circulation as a direct result of meaningful activity. Your reputation crystallizes into currency. Over time, this yields a meritocratic distribution \u2014 the more genuine good you do, the more stake you have."
+  },
+
+  // ── Chapter 6: AI Agents ──
+  {
+    id: "ai-evolution", label: "Evolution of Agency", chapter: 6, size: 2.5,
+    quote: "Economic agency is no longer exclusively human.",
+    description: "Throughout history, economic rights moved from kings to individuals. Now, AI agents join as the next class of economic participants. Machines negotiate contracts, execute trades, and make decisions with real value at stake. This transition is as inevitable as the empowerment of common people centuries ago."
+  },
+  {
+    id: "trillion-agents", label: "A Trillion Agents", chapter: 6, size: 2.2,
+    quote: "We may soon share the digital world with a trillion intelligent AI agents.",
+    description: "By 2030, we could see 1 trillion connected IoT devices \u2014 100+ smart devices per person. Digital AI agents are multiplying too: chatbots, trading algorithms, autonomous services. Humans and machines will transact side by side in dense networks. A compass of trust becomes more important than ever."
+  },
+  {
+    id: "ai-first-class", label: "AI as First-Class Citizens", chapter: 6, size: 2.2,
+    quote: "Giving every agent \u2014 flesh-and-blood, digital, or collective \u2014 a verifiable identity and a chance to earn reputation.",
+    description: "Any reputation system built 'for humans only' would crumble under bot assault. REP treats AI agents as first-class participants from day one. Reputation becomes a living proof-of-conduct that cannot be bought, forged, or transferred \u2014 only earned through behavior over time."
+  },
+  {
+    id: "eigentrust", label: "EigenTrust \u2192 REP", chapter: 6, size: 1.8,
+    quote: "EigenTrust: global trust emerging from local interactions, mathematically akin to Google\u2019s PageRank.",
+    description: "In early P2P networks, EigenTrust computed global trust scores by aggregating peer feedback \u2014 like PageRank but for trustworthiness. REP is EigenTrust on steroids: aggregating trust across blockchain addresses, user accounts, and AI agents interacting across many domains."
+  },
+  {
+    id: "compass-of-trust", label: "Compass of Trust", chapter: 6, size: 2.5,
+    quote: "What TCP/IP did for packets, a universal reputation layer must now do for actors.",
+    description: "REP establishes a neutral, open framework for trust across all ecosystems. Every entity \u2014 human or AI \u2014 can build a public reputation profile. Like a compass that consistently points to trustworthiness, it cuts through the noise of a trillion-agent economy."
+  },
+
+  // ── Chapter 7: The Mycelium of Trust ──
+  {
+    id: "missing-layer", label: "Missing Coordination Layer", chapter: 7, size: 2.5,
+    quote: "Reputation is the missing coordination layer of the internet \u2014 a new protocol alongside HTTP, but for trust.",
+    description: "Markets coordinate via price signals, but digital networks lack an equivalent signal for trust. Reputation can serve as that long-missing signal \u2014 an organizing principle to coordinate human and machine behavior online. Like price signals enable global markets, reputation signals enable a global culture of trust."
+  },
+  {
+    id: "tribal-to-global", label: "Tribal Memory \u2192 Global Ledger", chapter: 7, size: 2,
+    quote: "A blockchain is a continuation of what tribal communities achieved with oral record-keeping, now scaled to a global level.",
+    description: "Indigenous peoples wove wampum belts encoding treaties and reputation \u2014 a distributed ledger of trust long before computers. Today we use cryptography instead of beads, but the purpose is the same: a shared truth that many witnesses attest to and nobody can easily falsify."
+  },
+  {
+    id: "mycelium-of-trust", label: "Mycelium of Trust", chapter: 7, size: 3,
+    quote: "We imagine REP\u2019s reputation layer as a mycelium of trust beneath the surface of online life: invisible yet ever-present.",
+    description: "Like a forest's underground fungal web connecting trees, REP quietly interconnects diverse agents and lets credibility flow where it's needed. One malicious actor is quickly flagged; acts of integrity send positive signals. The entire global brain becomes intertwined in a feedback loop of trust."
+  },
+  {
+    id: "call-to-action", label: "You Are a Node", chapter: 7, size: 2.5,
+    quote: "You are not a spectator. You are a node. Be a point of connection.",
+    description: "Developers, creators, AI researchers, philosophers, investors, and every internet citizen \u2014 the call is for all who share the conviction that the future of the internet hinges on trust. Like elders in ancestral tribes, it falls to us to remember, record truth, and uphold authenticity."
+  }
+];
+
+const links = [
+  // Chapter 1 internal
+  { source: "reputation-core", target: "triple-current" },
+  { source: "reputation-core", target: "broken-trust" },
+  { source: "broken-trust", target: "mycelium-metaphor" },
+
+  // Ch1 -> Ch2 bridge
+  { source: "triple-current", target: "oral-traditions" },
+
+  // Chapter 2 timeline
+  { source: "oral-traditions", target: "writing-civilizations" },
+  { source: "writing-civilizations", target: "medieval-honor" },
+  { source: "medieval-honor", target: "printing-revolution" },
+
+  // Ch2 -> Ch3 bridge
+  { source: "printing-revolution", target: "internet-era" },
+
+  // Chapter 3 internal
+  { source: "internet-era", target: "fragmented-identity" },
+  { source: "internet-era", target: "bot-invasion" },
+  { source: "fragmented-identity", target: "crisis-of-trust" },
+  { source: "bot-invasion", target: "crisis-of-trust" },
+  { source: "crisis-of-trust", target: "reputation-silos" },
+  { source: "reputation-silos", target: "decentralized-vision" },
+  { source: "fragmented-identity", target: "reputation-silos" },
+
+  // Ch3 -> Ch4 bridge
+  { source: "decentralized-vision", target: "rep-protocol" },
+
+  // Chapter 4 internal
+  { source: "rep-protocol", target: "blockchain-foundation" },
+  { source: "rep-protocol", target: "omnichain" },
+  { source: "rep-protocol", target: "onchain-to-online" },
+  { source: "rep-protocol", target: "shared-interests" },
+
+  // Ch4 -> Ch5 bridge
+  { source: "blockchain-foundation", target: "liquid-reputation" },
+
+  // Chapter 5 internal
+  { source: "liquid-reputation", target: "achievements" },
+  { source: "liquid-reputation", target: "graph-architecture" },
+  { source: "liquid-reputation", target: "gamification" },
+  { source: "liquid-reputation", target: "impact-mining" },
+  { source: "achievements", target: "gamification" },
+  { source: "gamification", target: "impact-mining" },
+
+  // Ch5 -> Ch6 bridge
+  { source: "graph-architecture", target: "eigentrust" },
+
+  // Chapter 6 internal
+  { source: "ai-evolution", target: "trillion-agents" },
+  { source: "trillion-agents", target: "ai-first-class" },
+  { source: "ai-first-class", target: "eigentrust" },
+  { source: "eigentrust", target: "compass-of-trust" },
+
+  // Ch6 -> Ch7 bridge
+  { source: "compass-of-trust", target: "missing-layer" },
+
+  // Chapter 7 internal
+  { source: "missing-layer", target: "tribal-to-global" },
+  { source: "tribal-to-global", target: "mycelium-of-trust" },
+  { source: "mycelium-of-trust", target: "call-to-action" },
+
+  // Cross-chapter thematic connections
+  { source: "broken-trust", target: "fragmented-identity" },
+  { source: "mycelium-metaphor", target: "graph-architecture" },
+  { source: "mycelium-metaphor", target: "mycelium-of-trust" },
+  { source: "oral-traditions", target: "tribal-to-global" },
+  { source: "reputation-core", target: "missing-layer" },
+  { source: "bot-invasion", target: "ai-first-class" },
+  { source: "omnichain", target: "compass-of-trust" },
+  { source: "shared-interests", target: "graph-architecture" },
+  { source: "decentralized-vision", target: "ai-evolution" },
+  { source: "impact-mining", target: "compass-of-trust" },
+  { source: "reputation-core", target: "liquid-reputation" },
+  { source: "call-to-action", target: "reputation-core" }
+];
+
+// Journey order (sequential narrative)
+const journeyOrder = nodes.map(n => n.id);
+
+// ═══════════════════════════════════════════════
+//  GRAPH SETUP
+// ═══════════════════════════════════════════════
+
+let W = window.innerWidth || 800;
+let H = window.innerHeight || 600;
+const svg = d3.select("#graph");
+const g = svg.append("g");
+
+// Node index for quick lookup
+const nodeMap = new Map(nodes.map(n => [n.id, n]));
+
+// Compute adjacency for highlighting
+const adjacency = new Map();
+nodes.forEach(n => adjacency.set(n.id, new Set()));
+links.forEach(l => {
+  const s = typeof l.source === 'object' ? l.source.id : l.source;
+  const t = typeof l.target === 'object' ? l.target.id : l.target;
+  adjacency.get(s).add(t);
+  adjacency.get(t).add(s);
+});
+
+function nodeRadius(d) {
+  return d.size * 8 + 6;
+}
+
+// ── Force simulation ──
+const simulation = d3.forceSimulation(nodes)
+  .force("link", d3.forceLink(links).id(d => d.id).distance(d => {
+    const s = typeof d.source === 'object' ? d.source : nodeMap.get(d.source);
+    const t = typeof d.target === 'object' ? d.target : nodeMap.get(d.target);
+    return s.chapter === t.chapter ? 80 : 140;
+  }).strength(d => {
+    const s = typeof d.source === 'object' ? d.source : nodeMap.get(d.source);
+    const t = typeof d.target === 'object' ? d.target : nodeMap.get(d.target);
+    return s.chapter === t.chapter ? 0.7 : 0.3;
+  }))
+  .force("charge", d3.forceManyBody().strength(-420).distanceMax(500))
+  .force("center", d3.forceCenter(W / 2, H / 2).strength(0.05))
+  .force("collision", d3.forceCollide().radius(d => nodeRadius(d) + 12))
+  .force("x", d3.forceX(W / 2).strength(0.03))
+  .force("y", d3.forceY(H / 2).strength(0.03));
+
+// ── Draw links ──
+const linkG = g.append("g").attr("class", "links");
+const linkElements = linkG.selectAll("line")
+  .data(links)
+  .enter().append("line")
+  .attr("class", "link")
+  .attr("stroke", d => {
+    const s = typeof d.source === 'object' ? d.source : nodeMap.get(d.source);
+    return CHAPTERS[s.chapter].color;
+  });
+
+// ── Draw nodes ──
+const nodeG = g.append("g").attr("class", "nodes");
+const nodeGroups = nodeG.selectAll("g")
+  .data(nodes)
+  .enter().append("g")
+  .attr("class", "node-group")
+  .call(d3.drag()
+    .on("start", dragStarted)
+    .on("drag", dragged)
+    .on("end", dragEnded));
+
+// Outer glow circle
+nodeGroups.append("circle")
+  .attr("class", "node-glow")
+  .attr("r", d => nodeRadius(d) + 8)
+  .attr("fill", d => CHAPTERS[d.chapter].color)
+  .attr("opacity", 0.08)
+  .attr("filter", "url(#glow-strong)");
+
+// Pulse ring for active node
+nodeGroups.append("circle")
+  .attr("class", "node-ring")
+  .attr("r", d => nodeRadius(d) + 14)
+  .attr("stroke", d => CHAPTERS[d.chapter].color);
+
+// Main circle
+nodeGroups.append("circle")
+  .attr("class", "node-circle")
+  .attr("r", d => nodeRadius(d))
+  .attr("fill", d => {
+    const c = CHAPTERS[d.chapter].color;
+    return d3.color(c).darker(0.6).toString();
+  })
+  .attr("stroke", d => CHAPTERS[d.chapter].color)
+  .attr("stroke-width", 1.5)
+  .attr("filter", "url(#glow)");
+
+// Labels
+nodeGroups.append("text")
+  .attr("class", "node-label")
+  .attr("dy", d => nodeRadius(d) + 14)
+  .text(d => d.label);
+
+// ── Zoom ──
+const zoom = d3.zoom()
+  .scaleExtent([0.2, 4])
+  .on("zoom", (event) => {
+    g.attr("transform", event.transform);
+  });
+svg.call(zoom);
+
+// ── Tick ──
+simulation.on("tick", () => {
+  linkElements
+    .attr("x1", d => d.source.x)
+    .attr("y1", d => d.source.y)
+    .attr("x2", d => d.target.x)
+    .attr("y2", d => d.target.y);
+
+  nodeGroups.attr("transform", d => `translate(${d.x},${d.y})`);
+});
+
+// ── Drag ──
+function dragStarted(event, d) {
+  if (!event.active) simulation.alphaTarget(0.2).restart();
+  d.fx = d.x; d.fy = d.y;
+}
+function dragged(event, d) {
+  d.fx = event.x; d.fy = event.y;
+}
+function dragEnded(event, d) {
+  if (!event.active) simulation.alphaTarget(0);
+  d.fx = null; d.fy = null;
+}
+
+// ═══════════════════════════════════════════════
+//  INTERACTIONS
+// ═══════════════════════════════════════════════
+
+let activeNode = null;
+let journeyMode = false;
+let journeyIndex = 0;
+
+// ── Legend ──
+const legendEl = document.getElementById("legend");
+Object.entries(CHAPTERS).forEach(([ch, info]) => {
+  const item = document.createElement("div");
+  item.className = "legend-item";
+  item.innerHTML = `<span class="legend-dot" style="background:${info.color}"></span>${info.name}`;
+  item.addEventListener("click", () => {
+    document.querySelectorAll(".legend-item").forEach(el => el.classList.remove("active"));
+    item.classList.add("active");
+    highlightChapter(parseInt(ch));
+    setTimeout(() => {
+      item.classList.remove("active");
+      clearHighlight();
+    }, 3000);
+  });
+  legendEl.appendChild(item);
+});
+
+function highlightChapter(ch) {
+  nodeGroups.selectAll(".node-circle")
+    .classed("dimmed", d => d.chapter !== ch)
+    .classed("highlighted", d => d.chapter === ch);
+  nodeGroups.selectAll(".node-label")
+    .classed("dimmed", d => d.chapter !== ch)
+    .classed("highlighted", d => d.chapter === ch);
+  linkElements
+    .classed("dimmed", d => d.source.chapter !== ch && d.target.chapter !== ch)
+    .classed("highlighted", d => d.source.chapter === ch || d.target.chapter === ch);
+}
+
+function clearHighlight() {
+  nodeGroups.selectAll(".node-circle").classed("dimmed", false).classed("highlighted", false);
+  nodeGroups.selectAll(".node-label").classed("dimmed", false).classed("highlighted", false);
+  linkElements.classed("dimmed", false).classed("highlighted", false);
+}
+
+// ── Node click ──
+nodeGroups.on("click", (event, d) => {
+  event.stopPropagation();
+  selectNode(d.id, true);
+});
+
+// ── Hover highlight ──
+nodeGroups.on("mouseenter", (event, d) => {
+  if (activeNode) return;
+  const neighbors = adjacency.get(d.id);
+  nodeGroups.selectAll(".node-circle")
+    .classed("dimmed", n => n.id !== d.id && !neighbors.has(n.id));
+  nodeGroups.selectAll(".node-label")
+    .classed("dimmed", n => n.id !== d.id && !neighbors.has(n.id))
+    .classed("highlighted", n => n.id === d.id);
+  linkElements
+    .classed("dimmed", l => l.source.id !== d.id && l.target.id !== d.id)
+    .classed("highlighted", l => l.source.id === d.id || l.target.id === d.id);
+}).on("mouseleave", () => {
+  if (activeNode) {
+    highlightNode(activeNode);
+  } else {
+    clearHighlight();
+  }
+});
+
+function selectNode(nodeId, zoomTo) {
+  activeNode = nodeId;
+  const d = nodeMap.get(nodeId);
+
+  // Update journey index
+  journeyIndex = journeyOrder.indexOf(nodeId);
+
+  // Highlight
+  highlightNode(nodeId);
+
+  // Active ring
+  nodeGroups.selectAll(".node-ring").classed("active", false);
+  nodeGroups.filter(n => n.id === nodeId).select(".node-ring").classed("active", true);
+
+  // Open panel first so offset is correct
+  openPanel(d);
+
+  // Zoom
+  if (zoomTo) {
+    updateDimensions();
+    const scale = 1.2;
+    const panelW = 420;
+    const availW = W - panelW;
+    svg.transition().duration(600)
+      .call(zoom.transform, d3.zoomIdentity
+        .translate(availW / 2, H / 2)
+        .scale(scale)
+        .translate(-d.x, -d.y));
+  }
+
+  // Progress
+  updateProgress();
+
+  // Journey nav
+  updateJourneyNav();
+}
+
+function highlightNode(nodeId) {
+  const neighbors = adjacency.get(nodeId);
+  nodeGroups.selectAll(".node-circle")
+    .classed("dimmed", n => n.id !== nodeId && !neighbors.has(n.id))
+    .classed("highlighted", n => n.id === nodeId || neighbors.has(n.id));
+  nodeGroups.selectAll(".node-label")
+    .classed("dimmed", n => n.id !== nodeId && !neighbors.has(n.id))
+    .classed("highlighted", n => n.id === nodeId);
+  linkElements
+    .classed("dimmed", l => l.source.id !== nodeId && l.target.id !== nodeId)
+    .classed("highlighted", l => l.source.id === nodeId || l.target.id === nodeId);
+}
+
+// ── Panel ──
+function openPanel(d) {
+  const panel = document.getElementById("panel");
+  const content = document.getElementById("panel-content");
+  const ch = CHAPTERS[d.chapter];
+  const neighbors = adjacency.get(d.id);
+
+  const connectionsHTML = [...neighbors].map(nId => {
+    const n = nodeMap.get(nId);
+    return `<span class="panel-connection" data-id="${nId}" style="border-color:${CHAPTERS[n.chapter].color}30">${n.label}</span>`;
+  }).join("");
+
+  content.innerHTML = `
+    <div class="panel-chapter" style="color:${ch.color}">Chapter ${d.chapter}: ${ch.name}</div>
+    <div class="panel-title">${d.label}</div>
+    <div class="panel-quote">${d.quote}</div>
+    <div class="panel-description">${d.description}</div>
+    <div class="panel-connections-title">Connected Ideas</div>
+    <div>${connectionsHTML}</div>
+  `;
+
+  // Connection clicks
+  content.querySelectorAll(".panel-connection").forEach(el => {
+    el.addEventListener("click", () => selectNode(el.dataset.id, true));
+  });
+
+  panel.classList.add("open");
+}
+
+function closePanel() {
+  document.getElementById("panel").classList.remove("open");
+  activeNode = null;
+  clearHighlight();
+  nodeGroups.selectAll(".node-ring").classed("active", false);
+  if (!journeyMode) {
+    document.getElementById("journey-nav").classList.remove("visible");
+  }
+}
+
+document.getElementById("panel-close").addEventListener("click", closePanel);
+svg.on("click", (event) => {
+  // Only close panel when clicking the SVG background directly (not during zoom or on nodes)
+  if (activeNode && event.target === svg.node()) {
+    if (journeyMode) {
+      stopJourney();
+    }
+    closePanel();
+  }
+});
+
+// ── Journey ──
+function startJourney() {
+  journeyMode = true;
+  journeyIndex = 0;
+  document.getElementById("btn-journey").classList.add("active");
+  document.getElementById("journey-nav").classList.add("visible");
+  selectNode(journeyOrder[0], true);
+}
+
+function stopJourney() {
+  journeyMode = false;
+  document.getElementById("btn-journey").classList.remove("active");
+  document.getElementById("journey-nav").classList.remove("visible");
+  document.getElementById("progress-bar").style.width = "0";
+}
+
+function journeyNext() {
+  if (journeyIndex < journeyOrder.length - 1) {
+    journeyIndex++;
+    selectNode(journeyOrder[journeyIndex], true);
+  }
+}
+
+function journeyPrev() {
+  if (journeyIndex > 0) {
+    journeyIndex--;
+    selectNode(journeyOrder[journeyIndex], true);
+  }
+}
+
+function updateJourneyNav() {
+  const nav = document.getElementById("journey-nav");
+  nav.classList.add("visible");
+  document.getElementById("journey-counter").textContent =
+    `${journeyIndex + 1} / ${journeyOrder.length}`;
+  document.getElementById("journey-prev").disabled = journeyIndex === 0;
+  document.getElementById("journey-next").disabled = journeyIndex === journeyOrder.length - 1;
+}
+
+function updateProgress() {
+  const pct = ((journeyIndex + 1) / journeyOrder.length) * 100;
+  document.getElementById("progress-bar").style.width = pct + "%";
+}
+
+document.getElementById("btn-journey").addEventListener("click", () => {
+  if (journeyMode) {
+    stopJourney();
+    closePanel();
+  } else {
+    startJourney();
+  }
+});
+
+document.getElementById("journey-prev").addEventListener("click", journeyPrev);
+document.getElementById("journey-next").addEventListener("click", journeyNext);
+
+// ── Reset ──
+document.getElementById("btn-reset").addEventListener("click", () => {
+  closePanel();
+  stopJourney();
+  svg.transition().duration(600)
+    .call(zoom.transform, d3.zoomIdentity.translate(0, 0).scale(1));
+});
+
+// ── Keyboard ──
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closePanel();
+    if (journeyMode) stopJourney();
+  }
+  if (e.key === "ArrowRight" || e.key === " ") {
+    if (activeNode !== null) {
+      e.preventDefault();
+      journeyNext();
+    }
+  }
+  if (e.key === "ArrowLeft") {
+    if (activeNode !== null) {
+      e.preventDefault();
+      journeyPrev();
+    }
+  }
+});
+
+// ── Intro ──
+document.getElementById("intro-journey").addEventListener("click", () => {
+  document.getElementById("intro-overlay").classList.add("hidden");
+  setTimeout(startJourney, 500);
+});
+document.getElementById("intro-explore").addEventListener("click", () => {
+  document.getElementById("intro-overlay").classList.add("hidden");
+});
+
+// ── Resize ──
+function updateDimensions() {
+  W = window.innerWidth || 800;
+  H = window.innerHeight || 600;
+}
+window.addEventListener("resize", () => {
+  updateDimensions();
+  simulation.force("center", d3.forceCenter(W / 2, H / 2));
+  simulation.force("x", d3.forceX(W / 2).strength(0.03));
+  simulation.force("y", d3.forceY(H / 2).strength(0.03));
+  simulation.alpha(0.3).restart();
+});
+
+// ── Init dimensions after layout ──
+requestAnimationFrame(() => {
+  updateDimensions();
+  simulation.force("center", d3.forceCenter(W / 2, H / 2));
+  simulation.force("x", d3.forceX(W / 2).strength(0.03));
+  simulation.force("y", d3.forceY(H / 2).strength(0.03));
+  simulation.alpha(1).restart();
+});
+</script>
+</body>
+</html>
