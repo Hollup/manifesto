@@ -10,55 +10,83 @@
   *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    background: #06090f;
+    background: #050508;
     color: #e0e0e0;
     font-family: 'Inter', system-ui, sans-serif;
     overflow: hidden;
     height: 100vh;
     width: 100vw;
+    background-image: radial-gradient(rgba(255,255,255,0.028) 1px, transparent 1px);
+    background-size: 28px 28px;
   }
 
-  /* ── Background grid ── */
+  /* ── Background ── */
   #bg-canvas {
     position: fixed; inset: 0; z-index: 0;
     pointer-events: none;
-    opacity: 0.12;
     background:
-      radial-gradient(ellipse at 30% 40%, rgba(0,212,170,0.15) 0%, transparent 60%),
-      radial-gradient(ellipse at 70% 60%, rgba(179,136,255,0.1) 0%, transparent 55%);
+      radial-gradient(ellipse 90% 70% at 50% 50%, rgba(19,119,234,0.07) 0%, transparent 65%),
+      radial-gradient(ellipse 50% 40% at 20% 80%, rgba(65,84,152,0.08) 0%, transparent 55%),
+      radial-gradient(ellipse 40% 30% at 80% 20%, rgba(19,119,234,0.05) 0%, transparent 50%);
+  }
+
+  /* ── Cursor trail canvas ── */
+  #cursor-canvas {
+    position: fixed; inset: 0; z-index: 2;
+    pointer-events: none;
+    opacity: 0.6;
   }
 
   /* ── SVG Graph ── */
   #graph-container { position: fixed; inset: 0; z-index: 1; }
-  svg { width: 100%; height: 100%; cursor: grab; }
-  svg:active { cursor: grabbing; }
+  svg#graph { width: 100%; height: 100%; cursor: grab; }
+  svg#graph:active { cursor: grabbing; }
 
   .link {
-    stroke-opacity: 0.2;
-    stroke-width: 1.2;
+    stroke-opacity: 0.15;
+    stroke-width: 1;
     fill: none;
   }
-  .link.highlighted { stroke-opacity: 0.7; stroke-width: 2; }
-  .link.dimmed { stroke-opacity: 0.04; }
+  .link.highlighted { stroke-opacity: 0.65; stroke-width: 1.8; }
+  .link.dimmed { stroke-opacity: 0.03; }
+  .link.path-link {
+    stroke-opacity: 0.9 !important;
+    stroke-width: 3 !important;
+    stroke: #fff !important;
+    stroke-dasharray: 8 4;
+    animation: dash-flow 0.6s linear infinite;
+  }
+  @keyframes dash-flow {
+    to { stroke-dashoffset: -12; }
+  }
 
   .node-circle {
     cursor: pointer;
-    transition: filter 0.3s;
+    transition: filter 0.3s, stroke-width 0.3s;
   }
   .node-circle:hover { filter: brightness(1.3); }
   .node-circle.dimmed { opacity: 0.12; }
   .node-circle.highlighted { opacity: 1; }
+  .node-circle.path-node { stroke-width: 3 !important; stroke: #fff !important; }
+  .node-circle.neighbor-pulse {
+    animation: neighbor-breathe 2s ease-in-out infinite;
+  }
+  @keyframes neighbor-breathe {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.5); }
+  }
 
   .node-label {
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 500;
-    fill: #c0c8d8;
+    fill: #7a8899;
     pointer-events: none;
     text-anchor: middle;
     dominant-baseline: central;
-    opacity: 0.85;
+    opacity: 1;
+    letter-spacing: 0.2px;
   }
-  .node-label.dimmed { opacity: 0.08; }
+  .node-label.dimmed { opacity: 0.06; }
   .node-label.highlighted { opacity: 1; fill: #fff; }
 
   .node-ring {
@@ -69,135 +97,244 @@
     transition: opacity 0.3s;
   }
   .node-ring.active { opacity: 0.6; animation: pulse-ring 2s ease-in-out infinite; }
-
   @keyframes pulse-ring {
-    0%, 100% { r: attr(r); opacity: 0.6; }
+    0%, 100% { opacity: 0.6; }
     50% { opacity: 0.2; }
+  }
+
+  /* ── Visited checkmark ── */
+  .node-visited {
+    font-size: 10px;
+    fill: #FFB700;
+    pointer-events: none;
+    text-anchor: middle;
+    dominant-baseline: central;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .node-visited.show { opacity: 0.9; }
+
+  /* ── Trail line ── */
+  .trail-line {
+    fill: none;
+    stroke: rgba(19,119,234,0.2);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 6;
+    pointer-events: none;
   }
 
   /* ── Header ── */
   #header {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    padding: 20px 28px;
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 100;
+    padding: 10px 16px 10px 20px;
     display: flex; align-items: center; justify-content: space-between;
     pointer-events: none;
-    background: linear-gradient(to bottom, rgba(6,9,15,0.9) 0%, transparent 100%);
+    background: rgba(5,5,8,0.75);
+    backdrop-filter: blur(24px) saturate(1.4);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04);
   }
   #header > * { pointer-events: auto; }
   .logo {
-    font-family: 'Playfair Display', serif;
-    font-size: 22px; font-weight: 700;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 15px; font-weight: 700;
     color: #fff;
-    letter-spacing: 0.5px;
+    letter-spacing: -0.3px;
   }
-  .logo span { color: #00d4aa; }
+  .logo span { color: #1377EA; }
   .subtitle {
-    font-size: 11px; color: #6b7a90; margin-top: 2px;
-    font-weight: 400; letter-spacing: 0.3px;
+    font-size: 10px; color: #4a5568; margin-top: 2px;
+    font-weight: 400; letter-spacing: 0.2px;
   }
 
   #controls {
-    display: flex; gap: 10px; align-items: center;
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end;
   }
   .btn {
-    padding: 8px 16px;
-    border: 1px solid rgba(255,255,255,0.12);
-    background: rgba(255,255,255,0.05);
-    color: #c0c8d8;
-    border-radius: 8px;
-    font-size: 12px;
+    padding: 6px 14px;
+    border: 1px solid rgba(255,255,255,0.09);
+    background: rgba(255,255,255,0.04);
+    color: #8894a6;
+    border-radius: 20px;
+    font-size: 11.5px;
     font-family: inherit;
+    font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all 0.18s;
     backdrop-filter: blur(10px);
+    white-space: nowrap;
+    letter-spacing: 0.1px;
   }
-  .btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
-  .btn.active { background: rgba(0,212,170,0.15); border-color: rgba(0,212,170,0.4); color: #00d4aa; }
+  .btn:hover { background: rgba(255,255,255,0.09); color: #e0e0e0; border-color: rgba(255,255,255,0.15); }
+  .btn.active { background: rgba(19,119,234,0.14); border-color: rgba(19,119,234,0.35); color: #1377EA; }
+
+  /* ── Visited counter ── */
+  #visited-counter {
+    font-size: 11px; color: #4a5568;
+    padding: 4px 10px;
+    pointer-events: none;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
 
   /* ── Chapter Legend ── */
   #legend {
-    position: fixed; bottom: 20px; left: 24px; z-index: 100;
-    display: flex; flex-wrap: wrap; gap: 6px;
+    position: fixed; bottom: 16px; left: 16px; z-index: 100;
+    display: flex; flex-wrap: wrap; gap: 5px;
     pointer-events: auto;
+    background: rgba(5,5,8,0.7);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 8px 10px;
   }
   .legend-item {
-    display: flex; align-items: center; gap: 6px;
-    padding: 5px 10px;
-    border-radius: 6px;
-    font-size: 11px;
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 10.5px;
+    font-weight: 500;
     cursor: pointer;
-    background: rgba(255,255,255,0.04);
+    background: transparent;
     border: 1px solid transparent;
-    transition: all 0.2s;
-    color: #8894a6;
+    transition: all 0.18s;
+    color: #5a6578;
+    letter-spacing: 0.1px;
   }
   .legend-item:hover, .legend-item.active {
-    background: rgba(255,255,255,0.08);
-    color: #e0e0e0;
+    background: rgba(255,255,255,0.06);
+    color: #c0c8d8;
+    border-color: rgba(255,255,255,0.08);
+  }
+  .legend-item.immersed {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.15);
+    color: #fff;
   }
   .legend-dot {
-    width: 8px; height: 8px; border-radius: 50%;
+    width: 6px; height: 6px; border-radius: 50%;
+    box-shadow: 0 0 4px currentColor;
   }
 
   /* ── Detail Panel ── */
   #panel {
     position: fixed; top: 0; right: 0; bottom: 0; z-index: 200;
-    width: 420px; max-width: 90vw;
-    background: rgba(10, 14, 24, 0.92);
-    backdrop-filter: blur(30px);
-    border-left: 1px solid rgba(255,255,255,0.06);
+    width: 400px; max-width: 90vw;
+    background: rgba(4,4,8,0.94);
+    backdrop-filter: blur(40px) saturate(1.3);
+    border-left: 1px solid rgba(255,255,255,0.055);
     transform: translateX(100%);
-    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
     display: flex; flex-direction: column;
     overflow: hidden;
+  }
+  #panel::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--panel-accent, #1377EA);
+    opacity: 0.8;
   }
   #panel.open { transform: translateX(0); }
 
   #panel-close {
-    position: absolute; top: 16px; right: 16px;
-    width: 32px; height: 32px;
-    border: 1px solid rgba(255,255,255,0.1);
-    background: rgba(255,255,255,0.05);
-    border-radius: 8px;
-    color: #8894a6; font-size: 18px;
+    position: absolute; top: 14px; right: 14px;
+    width: 28px; height: 28px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04);
+    border-radius: 50%;
+    color: #5a6578; font-size: 16px;
     cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: all 0.2s; z-index: 10;
+    transition: all 0.18s; z-index: 10;
+    line-height: 1;
   }
-  #panel-close:hover { color: #fff; background: rgba(255,255,255,0.1); }
+  #panel-close:hover { color: #fff; background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.15); }
 
-  #panel-content { padding: 32px 28px 20px; flex: 1; overflow-y: auto; }
+  #panel-content { padding: 28px 24px 20px; flex: 1; overflow-y: auto; }
+  #panel-content::-webkit-scrollbar { width: 3px; }
+  #panel-content::-webkit-scrollbar-track { background: transparent; }
+  #panel-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
 
   .panel-chapter {
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 10px;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1.5px;
-    margin-bottom: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    opacity: 0.9;
   }
   .panel-title {
-    font-family: 'Playfair Display', serif;
-    font-size: 26px;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 24px;
     font-weight: 700;
     color: #fff;
-    line-height: 1.3;
+    line-height: 1.25;
+    letter-spacing: -0.5px;
+    margin-bottom: 18px;
+  }
+  .panel-quote-row {
+    display: flex; align-items: flex-start; gap: 10px;
     margin-bottom: 20px;
   }
   .panel-quote {
     font-family: 'Playfair Display', serif;
     font-style: italic;
-    font-size: 15px;
-    line-height: 1.6;
-    color: #a0aab8;
-    padding: 16px 0 16px 20px;
-    border-left: 2px solid rgba(255,255,255,0.1);
-    margin-bottom: 24px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #8894a6;
+    padding: 14px 0 14px 16px;
+    border-left: 2px solid rgba(255,255,255,0.08);
+    flex: 1;
   }
+  .bookmark-btn {
+    width: 32px; height: 32px; min-width: 32px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    transition: all 0.18s;
+    color: #3a4558;
+    margin-top: 10px;
+  }
+  .bookmark-btn:hover { background: rgba(255,255,255,0.08); color: #e0e0e0; border-color: rgba(255,255,255,0.15); }
+  .bookmark-btn.bookmarked { color: #ff6b8a; background: rgba(255,107,138,0.1); border-color: rgba(255,107,138,0.3); }
+
   .panel-description {
     font-size: 14px;
     line-height: 1.75;
     color: #8894a6;
-    margin-bottom: 28px;
+    margin-bottom: 16px;
   }
+
+  /* ── Go Deeper ── */
+  .deeper-toggle {
+    font-size: 12px;
+    color: #5a6578;
+    cursor: pointer;
+    padding: 8px 0;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 6px;
+    transition: color 0.2s;
+    border: none; background: none; font-family: inherit;
+  }
+  .deeper-toggle:hover { color: #1377EA; }
+  .deeper-toggle .arrow { transition: transform 0.2s; display: inline-block; }
+  .deeper-toggle.open .arrow { transform: rotate(90deg); }
+  .deeper-section {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #6b7a90;
+    padding: 12px 0 12px 16px;
+    border-left: 2px solid rgba(19,119,234,0.15);
+    margin-bottom: 20px;
+    display: none;
+  }
+  .deeper-section.show { display: block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
   .panel-connections-title {
     font-size: 11px; font-weight: 600;
     text-transform: uppercase; letter-spacing: 1px;
@@ -222,14 +359,14 @@
     display: none; gap: 8px; align-items: center; justify-content: center;
     padding: 16px 28px 20px;
     border-top: 1px solid rgba(255,255,255,0.06);
-    background: rgba(10, 14, 24, 0.95);
+    background: rgba(0, 0, 0, 0.95);
     flex-shrink: 0;
   }
   #journey-nav.visible { display: flex; }
   .journey-btn {
     width: 40px; height: 40px;
     border: 1px solid rgba(255,255,255,0.12);
-    background: rgba(6,9,15,0.8);
+    background: rgba(0,0,0,0.8);
     backdrop-filter: blur(10px);
     color: #c0c8d8;
     border-radius: 10px;
@@ -248,65 +385,248 @@
   /* ── Intro Overlay ── */
   #intro-overlay {
     position: fixed; inset: 0; z-index: 500;
-    background: rgba(6,9,15,0.95);
-    backdrop-filter: blur(20px);
+    background: rgba(3,3,6,0.96);
+    backdrop-filter: blur(30px);
     display: flex; align-items: center; justify-content: center;
-    transition: opacity 0.5s;
+    transition: opacity 0.6s;
+    background-image: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(19,119,234,0.09) 0%, transparent 65%);
   }
   #intro-overlay.hidden { opacity: 0; pointer-events: none; }
   #intro-box {
-    max-width: 520px; text-align: center; padding: 40px;
+    max-width: 480px; text-align: center; padding: 0 32px;
+  }
+  .intro-eyebrow {
+    font-size: 10px; font-weight: 700; letter-spacing: 3px;
+    text-transform: uppercase; color: #1377EA;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px; justify-content: center;
+  }
+  .intro-eyebrow::before, .intro-eyebrow::after {
+    content: ''; flex: 1; max-width: 40px;
+    height: 1px; background: rgba(19,119,234,0.4);
   }
   #intro-box h1 {
-    font-family: 'Playfair Display', serif;
-    font-size: 42px; color: #fff;
-    margin-bottom: 8px;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 52px; color: #fff;
+    margin-bottom: 6px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1.05;
   }
-  #intro-box h1 span { color: #00d4aa; }
+  #intro-box h1 span { color: #1377EA; }
+  #intro-box .intro-tagline {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 16px; color: #4a5568;
+    margin-bottom: 28px; line-height: 1.5;
+    letter-spacing: 0;
+  }
   #intro-box .intro-sub {
-    font-size: 15px; color: #6b7a90;
-    margin-bottom: 32px; line-height: 1.6;
+    font-size: 14px; color: #5a6578;
+    margin-bottom: 32px; line-height: 1.7;
+    max-width: 380px; margin-left: auto; margin-right: auto;
   }
   #intro-box .intro-authors {
-    font-size: 12px; color: #4a5568;
+    font-size: 11px; color: #3a4558;
     margin-bottom: 36px; letter-spacing: 0.5px;
   }
-  .intro-buttons { display: flex; gap: 12px; justify-content: center; }
+  .intro-buttons { display: flex; gap: 10px; justify-content: center; }
   .intro-btn {
-    padding: 14px 28px;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 500;
+    padding: 12px 28px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 600;
     font-family: inherit;
     cursor: pointer;
     transition: all 0.2s;
     border: none;
+    letter-spacing: 0.2px;
   }
   .intro-btn.primary {
-    background: #00d4aa;
-    color: #06090f;
+    background: #1377EA;
+    color: #fff;
+    box-shadow: 0 0 24px rgba(19,119,234,0.35);
   }
-  .intro-btn.primary:hover { background: #00eabc; transform: translateY(-1px); }
+  .intro-btn.primary:hover { background: #3a90f0; transform: translateY(-1px); box-shadow: 0 0 32px rgba(19,119,234,0.5); }
   .intro-btn.secondary {
-    background: rgba(255,255,255,0.06);
-    color: #c0c8d8;
-    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: #8894a6;
+    border: 1px solid rgba(255,255,255,0.1);
   }
-  .intro-btn.secondary:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .intro-btn.secondary:hover { background: rgba(255,255,255,0.09); color: #e0e0e0; }
 
-  /* ── Progress bar for journey ── */
+  /* ── Progress bar ── */
   #progress-bar {
     position: fixed; top: 0; left: 0; z-index: 300;
-    height: 2px; background: #00d4aa;
+    height: 2px; background: #1377EA;
     transition: width 0.4s ease;
     width: 0;
   }
+
+  /* ── Path Finder Banner ── */
+  #path-banner {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+    z-index: 150;
+    padding: 10px 24px;
+    background: rgba(19,119,234,0.15);
+    border: 1px solid rgba(19,119,234,0.3);
+    border-radius: 10px;
+    font-size: 13px;
+    color: #97BEE4;
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: center; gap: 12px;
+    pointer-events: auto;
+  }
+  #path-banner.visible { display: flex; }
+  #path-banner .cancel-path {
+    background: none; border: none; color: #8894a6;
+    cursor: pointer; font-size: 16px; padding: 0 4px;
+  }
+  #path-banner .cancel-path:hover { color: #fff; }
+
+  /* ── Path Result Bar ── */
+  #path-result {
+    position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%);
+    z-index: 150;
+    padding: 12px 20px;
+    background: rgba(0,0,0,0.9);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    font-size: 12px;
+    color: #c0c8d8;
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: center; gap: 8px;
+    max-width: 90vw;
+    flex-wrap: wrap;
+  }
+  #path-result.visible { display: flex; }
+  .path-step {
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .path-step:hover { filter: brightness(1.3); }
+  .path-arrow { color: #5a6578; font-size: 10px; }
+
+  /* ── Quotes Drawer ── */
+  #quotes-drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 250;
+    width: 380px; max-width: 85vw;
+    background: rgba(10,14,24,0.95);
+    backdrop-filter: blur(30px);
+    border-right: 1px solid rgba(255,255,255,0.06);
+    transform: translateX(-100%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  #quotes-drawer.open { transform: translateX(0); }
+  #quotes-header {
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex; justify-content: space-between; align-items: center;
+    flex-shrink: 0;
+  }
+  #quotes-header h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; color: #fff; font-weight: 700;
+  }
+  #quotes-close {
+    width: 28px; height: 28px; border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.05); border-radius: 6px;
+    color: #8894a6; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #quotes-close:hover { color: #fff; }
+  #quotes-list {
+    flex: 1; overflow-y: auto; padding: 16px 24px;
+  }
+  .saved-quote {
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .saved-quote-source {
+    font-size: 11px; color: #5a6578; margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .saved-quote-text {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 14px; line-height: 1.6;
+    color: #a0aab8;
+  }
+  .saved-quote-remove {
+    font-size: 11px; color: #5a6578; cursor: pointer;
+    margin-top: 6px; background: none; border: none; font-family: inherit;
+  }
+  .saved-quote-remove:hover { color: #ff6b8a; }
+  #quotes-empty {
+    color: #3a4558; font-size: 13px; text-align: center;
+    padding: 40px 20px; line-height: 1.6;
+  }
+
+  /* ── Journey Summary Overlay ── */
+  #summary-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,0.95);
+    backdrop-filter: blur(20px);
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column;
+  }
+  #summary-overlay.visible { display: flex; }
+  #summary-box {
+    max-width: 560px; width: 90%; text-align: center; padding: 40px;
+    max-height: 85vh; overflow-y: auto;
+  }
+  #summary-box h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; color: #fff; margin-bottom: 8px;
+  }
+  #summary-box h2 span { color: #1377EA; }
+  .summary-stats {
+    display: flex; justify-content: center; gap: 32px;
+    margin: 24px 0;
+  }
+  .summary-stat { text-align: center; }
+  .summary-stat-num {
+    font-size: 28px; font-weight: 700; color: #FFB700;
+    font-family: 'Playfair Display', serif;
+  }
+  .summary-stat-label { font-size: 11px; color: #5a6578; margin-top: 4px; }
+  .summary-quotes { text-align: left; margin-top: 32px; }
+  .summary-quotes h4 {
+    font-size: 13px; color: #5a6578; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 16px;
+  }
+  .summary-quote-item {
+    padding: 12px 0 12px 16px;
+    border-left: 2px solid rgba(19,119,234,0.2);
+    margin-bottom: 12px;
+  }
+  .summary-quote-item p {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 14px; line-height: 1.5; color: #a0aab8;
+  }
+  .summary-quote-item small { font-size: 11px; color: #5a6578; }
+  #summary-close {
+    margin-top: 24px;
+    padding: 12px 32px;
+    background: #1377EA; color: #fff;
+    border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+  }
+  #summary-close:hover { background: #3a90f0; }
 
   /* ── Tooltip ── */
   #tooltip {
     position: fixed; z-index: 400;
     padding: 8px 14px;
-    background: rgba(15,20,35,0.95);
+    background: rgba(0,0,8,0.95);
     border: 1px solid rgba(255,255,255,0.1);
     border-radius: 8px;
     font-size: 12px; color: #e0e0e0;
@@ -317,11 +637,123 @@
     backdrop-filter: blur(10px);
   }
   #tooltip.visible { opacity: 1; }
+
+  /* ── Share quote button ── */
+  .share-quote-btn {
+    width: 36px; height: 36px; min-width: 36px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 900;
+    transition: all 0.2s; color: #5a6578;
+    margin-top: 12px; font-family: inherit; line-height: 1;
+  }
+  .share-quote-btn:hover { background: rgba(19,119,234,0.15); color: #1377EA; border-color: rgba(19,119,234,0.3); }
+
+  /* ── Persona modal ── */
+  #persona-overlay {
+    position: fixed; inset: 0; z-index: 600;
+    background: rgba(0,0,0,0.88);
+    backdrop-filter: blur(24px);
+    display: none; align-items: center; justify-content: center;
+  }
+  #persona-overlay.visible { display: flex; }
+  #persona-card {
+    max-width: 460px; width: 90%;
+    background: rgba(5,8,20,0.98);
+    border: 1px solid rgba(255,183,0,0.35);
+    border-radius: 24px; padding: 40px 40px 48px;
+    text-align: center; position: relative;
+    box-shadow: 0 0 80px rgba(255,183,0,0.12), 0 0 1px rgba(255,183,0,0.4);
+  }
+  #persona-close {
+    position: absolute; top: 16px; right: 16px;
+    width: 32px; height: 32px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px; color: #8894a6; font-size: 18px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  #persona-close:hover { color: #fff; }
+  .persona-emoji { font-size: 54px; margin-bottom: 14px; }
+  .persona-rank-banner {
+    width: 100%; height: 80px; object-fit: cover;
+    border-radius: 10px; margin-bottom: 20px;
+    opacity: 0.9;
+  }
+  .persona-tag { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #FFB700; margin-bottom: 6px; }
+  .persona-name { font-family: 'Playfair Display', serif; font-size: 30px; color: #fff; font-weight: 700; margin-bottom: 14px; line-height: 1.2; }
+  .persona-desc { font-size: 14px; line-height: 1.7; color: #8894a6; margin-bottom: 28px; }
+  .persona-stats { display: flex; gap: 24px; justify-content: center; margin-bottom: 28px; }
+  .persona-stat-num { font-size: 22px; font-weight: 700; color: #FFB700; }
+  .persona-stat-label { font-size: 10px; color: #5a6578; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .persona-actions { display: flex; gap: 12px; justify-content: center; }
+  .persona-share-btn {
+    padding: 12px 24px; border-radius: 10px;
+    font-size: 14px; font-weight: 500; font-family: inherit;
+    cursor: pointer; transition: all 0.2s; border: none;
+    background: #FFB700; color: #000;
+  }
+  .persona-share-btn:hover { background: #FFEB9D; transform: translateY(-1px); }
+  .persona-dismiss-btn {
+    padding: 12px 24px; border-radius: 10px;
+    font-size: 14px; font-weight: 500; font-family: inherit;
+    cursor: pointer; transition: all 0.2s;
+    background: rgba(255,255,255,0.06);
+    color: #c0c8d8; border: 1px solid rgba(255,255,255,0.12);
+  }
+  .persona-dismiss-btn:hover { background: rgba(255,255,255,0.1); }
+
+  /* ── Edge canvas ── */
+  #edge-canvas {
+    position: fixed; inset: 0; z-index: 1;
+    pointer-events: none;
+  }
+
+  /* ── Galaxy / Timeline chapter labels ── */
+  .chapter-star-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 7.5px; font-weight: 600;
+    pointer-events: none;
+    letter-spacing: 0.5px;
+  }
+  .timeline-era-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 8px; font-weight: 500;
+    pointer-events: none;
+  }
+
+  /* ── Semantic zoom inner quote ── */
+  .node-inner-text {
+    pointer-events: none;
+  }
+
+  /* ── Neural pulse flash ── */
+  .node-pulse-flash .node-glow {
+    animation: pulse-flash 0.6s ease-out forwards;
+  }
+  @keyframes pulse-flash {
+    0% { opacity: 0.5; }
+    100% { opacity: 0.06; }
+  }
+
+  /* ── Copy toast ── */
+  #copy-toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+    z-index: 700; padding: 10px 20px;
+    background: rgba(255,183,0,0.9); color: #000;
+    border-radius: 20px; font-size: 13px;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  #copy-toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 
 <div id="bg-canvas"></div>
+<canvas id="edge-canvas"></canvas>
+<canvas id="cursor-canvas"></canvas>
 <div id="progress-bar"></div>
 
 <div id="header">
@@ -330,12 +762,26 @@
     <div class="subtitle">Reputation Empowers Persona — Interactive Idea Graph</div>
   </div>
   <div id="controls">
+    <span id="visited-counter"></span>
+    <button class="btn" id="btn-quotes" title="Saved quotes">&#9829; Quotes</button>
+    <button class="btn" id="btn-persona" title="Discover your REP identity" style="display:none;border-color:rgba(255,183,0,0.4);color:#FFB700">✦ My Identity</button>
+    <button class="btn" id="btn-surprise" title="Random idea">Surprise Me</button>
+    <button class="btn" id="btn-path" title="Find path between two ideas">Find Path</button>
     <button class="btn" id="btn-journey" title="Guided tour through ideas">Journey</button>
+    <button class="btn" id="btn-galaxy" title="Galaxy cluster view">Galaxy</button>
+    <button class="btn" id="btn-timeline" title="Timeline view">Timeline</button>
     <button class="btn" id="btn-reset" title="Reset view">Reset</button>
   </div>
 </div>
 
 <div id="legend"></div>
+
+<div id="path-banner">
+  <span id="path-banner-text">Click the first node...</span>
+  <button class="cancel-path" id="cancel-path" title="Cancel">&times;</button>
+</div>
+
+<div id="path-result"></div>
 
 <div id="graph-container">
   <svg id="graph">
@@ -349,6 +795,13 @@
       </filter>
       <filter id="glow-strong">
         <feGaussianBlur stdDeviation="8" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+      <filter id="glow-soft">
+        <feGaussianBlur stdDeviation="2" result="blur"/>
         <feMerge>
           <feMergeNode in="blur"/>
           <feMergeNode in="SourceGraphic"/>
@@ -368,16 +821,54 @@
   </div>
 </div>
 
+<div id="quotes-drawer">
+  <div id="quotes-header">
+    <h3>&#9829; Saved Quotes</h3>
+    <button id="quotes-close">&times;</button>
+  </div>
+  <div id="quotes-list"></div>
+</div>
+
+<div id="summary-overlay">
+  <div id="summary-box"></div>
+</div>
 
 <div id="tooltip"></div>
 
+<div id="persona-overlay">
+  <div id="persona-card">
+    <button id="persona-close">&times;</button>
+    <img class="persona-rank-banner" id="persona-rank-banner" src="" alt="rank" />
+    <div class="persona-emoji" id="persona-emoji"></div>
+    <div class="persona-tag">Your REP Identity</div>
+    <div class="persona-name" id="persona-name"></div>
+    <div class="persona-desc" id="persona-desc"></div>
+    <div class="persona-stats">
+      <div class="persona-stat">
+        <div class="persona-stat-num" id="persona-explored"></div>
+        <div class="persona-stat-label">Ideas Explored</div>
+      </div>
+      <div class="persona-stat">
+        <div class="persona-stat-num" id="persona-chapters"></div>
+        <div class="persona-stat-label">Chapters</div>
+      </div>
+    </div>
+    <div class="persona-actions">
+      <button class="persona-share-btn" id="persona-share">Share on X</button>
+      <button class="persona-dismiss-btn" id="persona-dismiss">Continue</button>
+    </div>
+  </div>
+</div>
+<div id="copy-toast">Link copied!</div>
+
 <div id="intro-overlay">
   <div id="intro-box">
-    <h1><span>REP</span> Manifesto</h1>
+    <div class="intro-eyebrow">Reputation Empowers Persona</div>
+    <h1><span>REP</span><br>Manifesto</h1>
+    <p class="intro-tagline">An interactive map of trust, identity &amp; the future of reputation</p>
     <p class="intro-sub">
-      An interactive journey through the ideas of Reputation Empowers Persona.
-      Explore how trust evolved from tribal fires to blockchain,
-      and why reputation is the missing coordination layer of the internet.
+      38 interconnected ideas across 7 chapters — from tribal fires to blockchain.
+      Explore freely or follow the guided journey.
     </p>
     <p class="intro-authors">By Max Choly, Vadim Koleoshkin &amp; Denis Dubynin</p>
     <div class="intro-buttons">
@@ -397,9 +888,9 @@ const CHAPTERS = {
   1: { name: "Introduction", color: "#FFD166" },
   2: { name: "Reputation Through Eras", color: "#E07B39" },
   3: { name: "Modern Internet & Future", color: "#4A9EFF" },
-  4: { name: "Introduction to REP", color: "#00D4AA" },
-  5: { name: "Liquid Reputation", color: "#06D6A0" },
-  6: { name: "AI Agents & Agency", color: "#B388FF" },
+  4: { name: "Introduction to REP", color: "#1377EA" },
+  5: { name: "Liquid Reputation", color: "#415498" },
+  6: { name: "AI Agents & Agency", color: "#97BEE4" },
   7: { name: "The Mycelium of Trust", color: "#76FF03" }
 };
 
@@ -408,179 +899,212 @@ const nodes = [
   {
     id: "reputation-core", label: "Reputation", chapter: 1, size: 3,
     quote: "Reputation is a social game where every introduction and transaction matters.",
-    description: "Reputation is as fundamental to civilization as water and language. We depend on it because trust is society's glue, shaping progress, coordination, and even happiness. Yet today, this vital tool feels broken."
+    description: "Reputation is as fundamental to civilization as water and language. We depend on it because trust is society\u2019s glue, shaping progress, coordination, and even happiness. Yet today, this vital tool feels broken.",
+    deeper: "Every day we rely on mechanisms that keep our lives running, rarely pausing to ask how they work or why we trust them. We drink water to sustain our bodies; we use language to share thoughts and feelings. Reputation belongs on that list. We depend on it because trust is society\u2019s glue."
   },
   {
     id: "triple-current", label: "Water \u00b7 Language \u00b7 Reputation", chapter: 1, size: 1.8,
     quote: "Water enables life, language enables interaction, reputation enables coordination; from this triple current flow culture, power, and economics.",
-    description: "Three primal forces sustain human civilization. Water sustains our bodies, language lets us share thoughts, and reputation enables us to coordinate. Together they form the foundation from which culture, power, and economics emerge."
+    description: "Three primal forces sustain human civilization. Water sustains our bodies, language lets us share thoughts, and reputation enables us to coordinate. Together they form the foundation from which culture, power, and economics emerge.",
+    deeper: "Water flows through bodies, language through minds, reputation through networks. From this organic evolution all human systems emerge. We face a new order where our identities and impact already live online, and new intelligences act beside us."
   },
   {
     id: "broken-trust", label: "Broken Trust", chapter: 1, size: 2,
     quote: "A tool of coordination has become a simulacrum of trust. All packaging, no substance.",
-    description: "Once direct and peer-to-peer, reputation is now fragmented across government ledgers, websites, and opaque algorithms \u2014 vulnerable to deletion, distortion, and forgery. As AI can mimic nearly every human action online, modern reputation is a blindfolded game."
+    description: "Once direct and peer-to-peer, reputation is now fragmented across government ledgers, websites, and opaque algorithms \u2014 vulnerable to deletion, distortion, and forgery. As AI can mimic nearly every human action online, modern reputation is a blindfolded game.",
+    deeper: "The internet connected us yet disconnected our souls; the more we linked, the less we understood. Meanwhile, AI can mimic nearly every human action online \u2014 opening accounts, holding conversations, even creating economic value."
   },
   {
     id: "mycelium-metaphor", label: "Mycelium Metaphor", chapter: 1, size: 2.2,
     quote: "Mycelium is not just a metaphor; it is nature\u2019s living decentralization. With no central brain, still it decides, reroutes, and heals through local links.",
-    description: "The reputation system of the future must grow like mycelium: unifying our scattered selves, connecting us to others, bringing transparency, and scaling organically. Like a resilient peer-to-peer network, it spreads by contribution, not command."
+    description: "The reputation system of the future must grow like mycelium: unifying our scattered selves, connecting us to others, bringing transparency, and scaling organically. Like a resilient peer-to-peer network, it spreads by contribution, not command.",
+    deeper: "Like a resilient peer-to-peer network, it spreads by contribution, not command. That is the trust system we need. Before we reimagine reputation, we must grasp what it once meant, and how we journeyed from village whispers to platform stars."
   },
 
   // ── Chapter 2: Reputation Through Eras ──
   {
     id: "oral-traditions", label: "Oral Traditions", chapter: 2, size: 2.2,
     quote: "If I stay and fight, I shall not return alive, but my name will live forever. \u2014 Achilles",
-    description: "In tribal societies, reputation lived in the spoken word. Around fires and under open skies, a person's name was a story carried on the breath of elders. To be remembered was the highest honor \u2014 heroes risked their lives for kleos, the glory that lives in song."
+    description: "In tribal societies, reputation lived in the spoken word. Around fires and under open skies, a person\u2019s name was a story carried on the breath of elders. To be remembered was the highest honor \u2014 heroes risked their lives for kleos, the glory that lives in song.",
+    deeper: "In these oral societies, to be remembered was the highest honor. Heroes willingly risked their lives for kleos, the glory that lives in song: immortality through memory. This poetic bargain \u2014 mortality exchanged for an undying name \u2014 captures how deeply early cultures prized a reputation enshrined in memory."
   },
   {
     id: "writing-civilizations", label: "Writing & Civilizations", chapter: 2, size: 2,
     quote: "I will set up my name where the names of famous men are written. \u2014 Gilgamesh",
-    description: "Writing expanded reputation beyond the tribe, etching legacy into clay, stone, and papyrus. A person's deeds could be recorded and read across distant lands and future eras. But the pen could mythologize or manipulate as easily as preserve."
+    description: "Writing expanded reputation beyond the tribe, etching legacy into clay, stone, and papyrus. A person\u2019s deeds could be recorded and read across distant lands and future eras. But the pen could mythologize or manipulate as easily as preserve.",
+    deeper: "Monuments glorified rulers\u2019 triumphs while omitting their failures. Aristotle cautioned that \u2018dignity does not consist in possessing honors but in the consciousness that we deserve them.\u2019 Appearing honorable on a tablet mattered little if one did not earn that honor in life."
   },
   {
     id: "medieval-honor", label: "Medieval Honor", chapter: 2, size: 1.8,
     quote: "To lose one\u2019s good name was a fate worse than death.",
-    description: "In feudal societies, reputation was entwined with honor, lineage, and faith. A knight's chivalry, a samurai's Bushid\u014d, the Chinese concept of mianzi (face) \u2014 reputation was life's meta-currency, guarded by duels, oaths, law, and the threat of public shame."
+    description: "In feudal societies, reputation was entwined with honor, lineage, and faith. A knight\u2019s chivalry, a samurai\u2019s Bushid\u014d, the Chinese concept of mianzi (face) \u2014 reputation was life\u2019s meta-currency, guarded by duels, oaths, law, and the threat of public shame.",
+    deeper: "In imperial China, the concept of mianzi embodied prestige and dignity \u2014 one\u2019s social worth measured by respect in the eyes of others, loss of \u2018face\u2019 a fate worse than debt or injury. A disgraced knight might seek redemption or exile; a family stained by dishonor might never recover."
   },
   {
     id: "printing-revolution", label: "Printing Revolution", chapter: 2, size: 2,
     quote: "Reputation had become a printed mirror \u2014 one\u2019s image reflected in the minds of people one would never meet.",
-    description: "The printing press jolted reputation into a new scale. Stories and scandals traveled faster and farther than ever. A pamphlet could ruin a rival's name overnight or lionize a leader. Reputation's reach expanded, but so did the ability to manipulate it."
+    description: "The printing press jolted reputation into a new scale. Stories and scandals traveled faster and farther than ever. A pamphlet could ruin a rival\u2019s name overnight or lionize a leader. Reputation\u2019s reach expanded, but so did the ability to manipulate it.",
+    deeper: "Pamphleteers and propagandists could manipulate a narrative, inflating or assassinating characters from afar. In 17th-century London or revolutionary Paris, a pamphlet of scurrilous verse could ruin a rival\u2019s name overnight, while a well-timed tract could lionize a leader or martyr."
   },
 
   // ── Chapter 3: Modern Internet & Future ──
   {
     id: "internet-era", label: "The Internet Era", chapter: 3, size: 2.5,
     quote: "Suddenly everyone can broadcast information globally, and everyone can be a receiver and a source of reputational signals.",
-    description: "The internet upended everything about reputation. It became fast, global, and often faceless. We gained unprecedented connectivity but lost the intimate, contextual trust of small communities. Reputation is no longer confined to village gossip \u2014 it became a global currency of trust."
+    description: "The internet upended everything about reputation. It became fast, global, and often faceless. We gained unprecedented connectivity but lost the intimate, contextual trust of small communities.",
+    deeper: "This unprecedented connectivity completely changed the medium of our social lives. Reputation is no longer confined to village gossip or printed records \u2014 it has become a fast, global, and often faceless currency of trust online."
   },
   {
     id: "fragmented-identity", label: "168 Fragmented Identities", chapter: 3, size: 2,
     quote: "The average person today has to juggle passwords and logins for around 168 different online accounts.",
-    description: "Our digital identity is splintered across countless platforms. A five-star rating on one means nothing on another. We don't truly own our reputational data \u2014 companies do. Platforms can change or delete our profiles at will, severing hard-won trust."
+    description: "Our digital identity is splintered across countless platforms. A five-star rating on one means nothing on another. We don\u2019t truly own our reputational data \u2014 companies do. Platforms can change or delete our profiles at will.",
+    deeper: "We do not truly own our reputational data on these platforms. Companies do. Those pieces of us can even work against us, as users have little control: Platforms can change or delete our profiles and ratings at will, severing the trust we\u2019ve built."
   },
   {
     id: "bot-invasion", label: "Rise of Bots", chapter: 3, size: 1.8,
     quote: "By 2022, nearly half of all internet traffic was coming from bots, eroding confidence in online interactions.",
-    description: "Not every 'user' online is human. Bots produce fake clicks, followers, and reviews at a scale no tribe ever faced. This floods the web with ghost reputations and illegitimate signals, making it ever harder to know whom to trust."
+    description: "Not every \u2018user\u2019 online is human. Bots produce fake clicks, followers, and reviews at a scale no tribe ever faced. This floods the web with ghost reputations and illegitimate signals.",
+    deeper: "These bots \u2014 some benign, many malicious \u2014 produce fake clicks, fake followers, and fake reviews at a scale no human tribe ever faced. Anyone can deploy bots or sockpuppet accounts; algorithms can easily impersonate real people."
   },
   {
     id: "crisis-of-trust", label: "Crisis of Trust", chapter: 3, size: 2.2,
     quote: "Traditional reputation models like star ratings are vulnerable to manipulation, bias, and data breaches.",
-    description: "Studies estimate ~30% of online reviews may be fake. Opaque algorithms amplify controversy over quality. Cancel culture can destroy a person's name overnight. Numbers go up but meaning drains out \u2014 trust becomes a number game rather than nuanced human judgment."
+    description: "Studies estimate ~30% of online reviews may be fake. Opaque algorithms amplify controversy over quality. Cancel culture can destroy a person\u2019s name overnight. Numbers go up but meaning drains out.",
+    deeper: "Opaque algorithms often amplify controversy over quality, and cancel-culture pile-ons can destroy a person\u2019s good name overnight. Context collapses in virality: A single tweet or video clip, removed from its full story, can dominate someone\u2019s reputation worldwide."
   },
   {
     id: "reputation-silos", label: "Walled Gardens of Trust", chapter: 3, size: 1.8,
     quote: "Each platform became a walled garden of trust, locking users in.",
-    description: "Every reputation system is built as a silo. eBay ratings, Reddit karma, Uber stars \u2014 each is a separate, non-transferable metric. We must constantly start from zero when entering a new community. Our reputation is locked in corporate databases."
+    description: "Every reputation system is built as a silo. eBay ratings, Reddit karma, Uber stars \u2014 each is a separate, non-transferable metric. We must constantly start from zero when entering a new community.",
+    deeper: "A user might be revered on one platform and unknown on another. There is no unified \u2018credit score\u2019 of character across the internet. This siloing means we must constantly start from zero when entering a new community, a new app, a new blockchain."
   },
   {
     id: "decentralized-vision", label: "Decentralized Reputation", chapter: 3, size: 2.5,
-    quote: "An 'internet of trust' woven into the internet of information.",
-    description: "A decentralized reputation network could unite fragmented identities into a unified trust layer. Peer-to-peer and community-driven, it would give users a portable, tamper-proof record of trustworthiness \u2014 an 'immortal papyrus' of social capital that no platform can erase."
+    quote: "An \u2018internet of trust\u2019 woven into the internet of information.",
+    description: "A decentralized reputation network could unite fragmented identities into a unified trust layer. Peer-to-peer and community-driven, it would give users a portable, tamper-proof record of trustworthiness.",
+    deeper: "With blockchain\u2019s permanence, your contributions and good deeds could form an \u2018immortal papyrus\u2019 \u2014 a scroll of your social capital that you truly own and that cannot be unjustly taken from you."
   },
 
   // ── Chapter 4: Introduction to REP ──
   {
     id: "rep-protocol", label: "REP Protocol", chapter: 4, size: 3,
     quote: "REP is a bridge back to the community-driven reputation we lost, but forged anew in blockchain steel.",
-    description: "REP is the collective memory of the tribe, upgraded for the 21st century. An immutable ledger of trust, scaled to billions, owned by everyone. It combines blockchain's permanence with the primordial form of reputation \u2014 belonging to the people, rich in context, and peer-to-peer."
+    description: "REP is the collective memory of the tribe, upgraded for the 21st century. An immutable ledger of trust, scaled to billions, owned by everyone. It combines blockchain\u2019s permanence with the primordial form of reputation.",
+    deeper: "It is the collective memory of the tribe, upgraded for the 21st century \u2014 an immutable ledger of trust, scaled to billions, owned by everyone. Recalling the metaphor of a sprouting and interconnecting mycelium, we present REP as a bridge back to community-driven reputation."
   },
   {
     id: "blockchain-foundation", label: "Blockchain Foundation", chapter: 4, size: 2,
     quote: "Each transaction carries a signal of reputation. By indexing these signals, we allow users to claim their reputation.",
-    description: "Blockchain enables owning your data through decentralized storage, making it impossible to alter, forge, or delete. Consensus mechanisms via smart contracts allow setting rules and voting using reputation. Zero-knowledge proofs let you prove facts without exposing personal details."
+    description: "Blockchain enables owning your data through decentralized storage. Consensus via smart contracts allows setting rules and voting using reputation. Zero-knowledge proofs let you prove facts without exposing personal details.",
+    deeper: "Zero-knowledge proofs could allow someone to prove in a store that they are 18 without ever showing an ID or even revealing their exact age \u2014 a way to metaphorically \u2018keep a good name forever.\u2019"
   },
   {
     id: "omnichain", label: "Omnichain & Portable", chapter: 4, size: 2,
     quote: "If LayerZero\u2019s goal is to connect every contract on every chain, REP\u2019s goal is to connect reputation to every contract on every chain.",
-    description: "REP is designed to be chain-agnostic, uniting networks into a single reputational layer. If you're an experienced DeFi user on EVM and create a new wallet on Solana, DeFi protocols there should recognize your experience \u2014 perhaps even offering an incentive."
+    description: "REP is designed to be chain-agnostic, uniting networks into a single reputational layer. Your DeFi experience on EVM should be recognized on Solana \u2014 perhaps with an incentive.",
+    deeper: "Most reputation solutions today are concentrated on a specific platform or network, which effectively locks users\u2019 reputations in those silos. REP gives users the ability to carry their achievements across networks."
   },
   {
     id: "onchain-to-online", label: "Onchain \u2192 Online", chapter: 4, size: 1.8,
     quote: "We as an industry are aiming for mass adoption, so a direct bridge to mainstream internet users is necessary.",
-    description: "REP bridges crypto and the traditional internet. By connecting Instagram, Airbnb, Spotify accounts, users can leverage their existing influence across networks \u2014 benefiting from blockchain-based reputation without touching crypto directly. Each platform becomes a distribution flywheel."
+    description: "REP bridges crypto and the traditional internet. By connecting Instagram, Airbnb, Spotify accounts, users can leverage their influence across networks without touching crypto directly.",
+    deeper: "By connecting not only Instagram but also accounts from Airbnb, Spotify, and beyond, users might not even need to leave the familiar internet environment \u2014 they could benefit from blockchain-based reputation without touching crypto directly."
   },
   {
     id: "shared-interests", label: "Shared Interests Network", chapter: 4, size: 2.2,
     quote: "Between any two strangers, there are likely common threads \u2014 six degrees of separation through shared passions.",
-    description: "By unlocking siloed identities, we gain peer-to-peer connections based on shared interests. Two strangers who both surf, listen to Slipknot, and study cryptography might trust each other through validated common passions \u2014 enough to spark a collaboration."
+    description: "By unlocking siloed identities, we gain peer-to-peer connections based on shared interests. Two strangers who both surf, listen to Slipknot, and study cryptography might trust each other through validated common passions.",
+    deeper: "Consider the concept of six degrees of separation. Dan and Max might be complete strangers, but they both love surfing, listen to Slipknot, and delve into cryptography. These shared passions \u2014 validated by data \u2014 could help them trust each other."
   },
 
   // ── Chapter 5: Liquid Reputation ──
   {
     id: "liquid-reputation", label: "Liquid Reputation", chapter: 5, size: 3,
     quote: "Liquid Reputation \u2014 value that flows from intangible trust and merit, more fluid than any static currency.",
-    description: "Inspired by Dali paying for meals with signed sketches, Liquid Reputation means reputation as a living signal shaped by actions, context, and community. It is not a fixed score but a flow \u2014 continuously updated, always contextual, earned and re-earned through impact."
+    description: "Inspired by Dal\u00ed paying for meals with signed sketches, Liquid Reputation means reputation as a living signal shaped by actions, context, and community. Not a fixed score but a flow.",
+    deeper: "Just as Dal\u00ed\u2019s little sketch instantly boosted the value of a mere check, your every positive action sends ripples through the network, updating an ever-evolving trust signal. Liquid Reputation is reputation that flows like water \u2014 adapting its shape to each new context."
   },
   {
     id: "achievements", label: "Achievements & Badges", chapter: 5, size: 2,
     quote: "Each Achievement is a badge of honor \u2014 a cryptographic token that represents a verifiable milestone.",
-    description: "REP distills signals into portable, composable Achievements. These non-transferable tokens represent verifiable milestones \u2014 writing your first smart contract, onboarding 10 users, co-founding an initiative. They are living credentials that travel with you everywhere."
+    description: "REP distills signals into portable, composable Achievements. These non-transferable tokens represent verifiable milestones \u2014 writing your first smart contract, onboarding 10 users, co-founding an initiative.",
+    deeper: "You might earn an Achievement for writing your first smart contract, for helping onboard 10 new users, or for co-founding a successful initiative. These aren\u2019t just static trophies; they are living credentials."
   },
   {
     id: "graph-architecture", label: "Graph-Centric Architecture", chapter: 5, size: 2.2,
     quote: "Reputation flows through the network like mycelium through soil.",
-    description: "Every user, community, and smart contract forms a node in an interconnected graph \u2014 the 'Wood Wide Web' of trust. When two people collaborate, it forges a link. Reputation travels along these threads like nutrients through mycelial networks, creating a self-healing trust system."
+    description: "Every user, community, and smart contract forms a node in an interconnected graph \u2014 the \u2018Wood Wide Web\u2019 of trust. When two people collaborate, it forges a link. Reputation travels along these threads.",
+    deeper: "When two people collaborate or trust each other, it forges a link \u2014 like hyphae connecting distant roots. Reputation, like nutrients, travels along these threads. Trust is no longer an isolated score but a network effect."
   },
   {
     id: "gamification", label: "Gamification & XP", chapter: 5, size: 1.8,
     quote: "Every contribution is an XP gain, every new Achievement is like unlocking a rare item.",
-    description: "Drawing from gaming culture and World of Warcraft, reputation in REP feels like a game. Users have profile pages, trophy cases, and leaderboards. But the grind equates to real-world impact \u2014 helping others, writing code, creating content, fostering community."
+    description: "Drawing from gaming culture, reputation in REP feels like a game. Users have profiles, trophy cases, and leaderboards. But the grind equates to real-world impact.",
+    deeper: "Reputation becomes \u2018grindable.\u2019 Just as a gamer might spend hours to reach an exalted reputation with a faction in WoW, a developer might put in effort to raise their standing in a DAO or open-source project."
   },
   {
     id: "impact-mining", label: "Impact-Mined Tokens", chapter: 5, size: 2,
     quote: "A Bitcoin of trust minted by proof-of-impact rather than proof-of-work.",
-    description: "The REP token is impact-mined: new tokens come into circulation as a direct result of meaningful activity. Your reputation crystallizes into currency. Over time, this yields a meritocratic distribution \u2014 the more genuine good you do, the more stake you have."
+    description: "The REP token is impact-mined: new tokens come from meaningful activity. Your reputation crystallizes into currency. Meritocratic distribution: the more genuine good you do, the more stake you have.",
+    deeper: "When you contribute value onchain or bolster the community offchain, the protocol rewards you with a drip of REP tokens, proportional to the impact. It\u2019s as if your reputation crystallizes into a currency."
   },
 
   // ── Chapter 6: AI Agents ──
   {
     id: "ai-evolution", label: "Evolution of Agency", chapter: 6, size: 2.5,
     quote: "Economic agency is no longer exclusively human.",
-    description: "Throughout history, economic rights moved from kings to individuals. Now, AI agents join as the next class of economic participants. Machines negotiate contracts, execute trades, and make decisions with real value at stake. This transition is as inevitable as the empowerment of common people centuries ago."
+    description: "Throughout history, economic rights moved from kings to individuals. Now, AI agents join as the next class of economic participants. Machines negotiate contracts, execute trades, and make decisions.",
+    deeper: "Just as legal systems once innovated the idea of corporate personhood, we now see the rise of autonomous AI agents as participants in the economy. Each technological revolution enfranchises a new class of participants."
   },
   {
     id: "trillion-agents", label: "A Trillion Agents", chapter: 6, size: 2.2,
     quote: "We may soon share the digital world with a trillion intelligent AI agents.",
-    description: "By 2030, we could see 1 trillion connected IoT devices \u2014 100+ smart devices per person. Digital AI agents are multiplying too: chatbots, trading algorithms, autonomous services. Humans and machines will transact side by side in dense networks. A compass of trust becomes more important than ever."
+    description: "By 2030, we could see 1 trillion connected IoT devices \u2014 100+ smart devices per person. Digital AI agents are multiplying: chatbots, trading algorithms, autonomous services.",
+    deeper: "A recent prediction estimates we could exceed 1 trillion connected IoT devices by 2030 \u2014 roughly 100+ smart devices for every person on Earth. Many will independently collect data, make decisions, and transact value."
   },
   {
     id: "ai-first-class", label: "AI as First-Class Citizens", chapter: 6, size: 2.2,
     quote: "Giving every agent \u2014 flesh-and-blood, digital, or collective \u2014 a verifiable identity and a chance to earn reputation.",
-    description: "Any reputation system built 'for humans only' would crumble under bot assault. REP treats AI agents as first-class participants from day one. Reputation becomes a living proof-of-conduct that cannot be bought, forged, or transferred \u2014 only earned through behavior over time."
+    description: "Any reputation system built \u2018for humans only\u2019 would crumble under bot assault. REP treats AI agents as first-class participants from day one.",
+    deeper: "Reputation becomes a living proof-of-conduct that is continuously earned by good behavior and diminished by bad behavior. It cannot be bought, forged, or arbitrarily transferred \u2014 it must be built up over time."
   },
   {
     id: "eigentrust", label: "EigenTrust \u2192 REP", chapter: 6, size: 1.8,
     quote: "EigenTrust: global trust emerging from local interactions, mathematically akin to Google\u2019s PageRank.",
-    description: "In early P2P networks, EigenTrust computed global trust scores by aggregating peer feedback \u2014 like PageRank but for trustworthiness. REP is EigenTrust on steroids: aggregating trust across blockchain addresses, user accounts, and AI agents interacting across many domains."
+    description: "In early P2P networks, EigenTrust computed global trust scores by aggregating peer feedback. REP is EigenTrust on steroids: aggregating trust across blockchain addresses, user accounts, and AI agents.",
+    deeper: "Each peer would record its own experiences with others, then share those in a network-wide computation that produced a unique global trust value for every peer based on their history."
   },
   {
     id: "compass-of-trust", label: "Compass of Trust", chapter: 6, size: 2.5,
     quote: "What TCP/IP did for packets, a universal reputation layer must now do for actors.",
-    description: "REP establishes a neutral, open framework for trust across all ecosystems. Every entity \u2014 human or AI \u2014 can build a public reputation profile. Like a compass that consistently points to trustworthiness, it cuts through the noise of a trillion-agent economy."
+    description: "REP establishes a neutral, open framework for trust across all ecosystems. Every entity \u2014 human or AI \u2014 can build a public reputation profile.",
+    deeper: "REP aims to be to the quality of interactions what protocols like A2A are to the quantity of interactions. Just as secure sockets built a layer of trust into every web transaction, a reputation protocol builds a layer of trust into every agent interaction."
   },
 
   // ── Chapter 7: The Mycelium of Trust ──
   {
     id: "missing-layer", label: "Missing Coordination Layer", chapter: 7, size: 2.5,
     quote: "Reputation is the missing coordination layer of the internet \u2014 a new protocol alongside HTTP, but for trust.",
-    description: "Markets coordinate via price signals, but digital networks lack an equivalent signal for trust. Reputation can serve as that long-missing signal \u2014 an organizing principle to coordinate human and machine behavior online. Like price signals enable global markets, reputation signals enable a global culture of trust."
+    description: "Markets coordinate via price signals, but digital networks lack an equivalent signal for trust. Reputation can serve as that long-missing organizing principle.",
+    deeper: "Today, markets coordinate via price signals that encapsulate dispersed knowledge; our social and knowledge networks, however, lack an equivalent signal for trust. The result has been chaos \u2014 misinformation spreads unchecked, genuine voices drown in noise."
   },
   {
     id: "tribal-to-global", label: "Tribal Memory \u2192 Global Ledger", chapter: 7, size: 2,
     quote: "A blockchain is a continuation of what tribal communities achieved with oral record-keeping, now scaled to a global level.",
-    description: "Indigenous peoples wove wampum belts encoding treaties and reputation \u2014 a distributed ledger of trust long before computers. Today we use cryptography instead of beads, but the purpose is the same: a shared truth that many witnesses attest to and nobody can easily falsify."
+    description: "Indigenous peoples wove wampum belts encoding treaties and reputation \u2014 a distributed ledger of trust long before computers. Today we use cryptography instead of beads.",
+    deeper: "Consider the wampum belts of indigenous peoples, where beads were woven into patterns encoding treaties, promises, and reputation so that everyone \u2018remembered important agreements, their history, and who they were as a people.\u2019"
   },
   {
     id: "mycelium-of-trust", label: "Mycelium of Trust", chapter: 7, size: 3,
     quote: "We imagine REP\u2019s reputation layer as a mycelium of trust beneath the surface of online life: invisible yet ever-present.",
-    description: "Like a forest's underground fungal web connecting trees, REP quietly interconnects diverse agents and lets credibility flow where it's needed. One malicious actor is quickly flagged; acts of integrity send positive signals. The entire global brain becomes intertwined in a feedback loop of trust."
+    description: "Like a forest\u2019s underground fungal web connecting trees, REP quietly interconnects diverse agents and lets credibility flow where it\u2019s needed.",
+    deeper: "Just as one tree\u2019s sickness can trigger fungal messengers that alert its neighbors to raise defenses, one malicious actor in a REP-enabled network can be quickly flagged by their low reputation, signaling others to be wary."
   },
   {
     id: "call-to-action", label: "You Are a Node", chapter: 7, size: 2.5,
     quote: "You are not a spectator. You are a node. Be a point of connection.",
-    description: "Developers, creators, AI researchers, philosophers, investors, and every internet citizen \u2014 the call is for all who share the conviction that the future of the internet hinges on trust. Like elders in ancestral tribes, it falls to us to remember, record truth, and uphold authenticity."
+    description: "Developers, creators, AI researchers, philosophers, investors, and every internet citizen \u2014 the call is for all who share the conviction that the future of the internet hinges on trust.",
+    deeper: "Like the elders in those ancestral tribes, it falls to us to remember and remind, to record the truth and uphold authenticity. Our modern networks may be powered by electricity and silicon, but it is our human choices that will power the REP revolution."
   }
 ];
 
@@ -589,18 +1113,14 @@ const links = [
   { source: "reputation-core", target: "triple-current" },
   { source: "reputation-core", target: "broken-trust" },
   { source: "broken-trust", target: "mycelium-metaphor" },
-
-  // Ch1 -> Ch2 bridge
+  // Ch1 -> Ch2
   { source: "triple-current", target: "oral-traditions" },
-
   // Chapter 2 timeline
   { source: "oral-traditions", target: "writing-civilizations" },
   { source: "writing-civilizations", target: "medieval-honor" },
   { source: "medieval-honor", target: "printing-revolution" },
-
-  // Ch2 -> Ch3 bridge
+  // Ch2 -> Ch3
   { source: "printing-revolution", target: "internet-era" },
-
   // Chapter 3 internal
   { source: "internet-era", target: "fragmented-identity" },
   { source: "internet-era", target: "bot-invasion" },
@@ -609,19 +1129,15 @@ const links = [
   { source: "crisis-of-trust", target: "reputation-silos" },
   { source: "reputation-silos", target: "decentralized-vision" },
   { source: "fragmented-identity", target: "reputation-silos" },
-
-  // Ch3 -> Ch4 bridge
+  // Ch3 -> Ch4
   { source: "decentralized-vision", target: "rep-protocol" },
-
   // Chapter 4 internal
   { source: "rep-protocol", target: "blockchain-foundation" },
   { source: "rep-protocol", target: "omnichain" },
   { source: "rep-protocol", target: "onchain-to-online" },
   { source: "rep-protocol", target: "shared-interests" },
-
-  // Ch4 -> Ch5 bridge
+  // Ch4 -> Ch5
   { source: "blockchain-foundation", target: "liquid-reputation" },
-
   // Chapter 5 internal
   { source: "liquid-reputation", target: "achievements" },
   { source: "liquid-reputation", target: "graph-architecture" },
@@ -629,25 +1145,20 @@ const links = [
   { source: "liquid-reputation", target: "impact-mining" },
   { source: "achievements", target: "gamification" },
   { source: "gamification", target: "impact-mining" },
-
-  // Ch5 -> Ch6 bridge
+  // Ch5 -> Ch6
   { source: "graph-architecture", target: "eigentrust" },
-
   // Chapter 6 internal
   { source: "ai-evolution", target: "trillion-agents" },
   { source: "trillion-agents", target: "ai-first-class" },
   { source: "ai-first-class", target: "eigentrust" },
   { source: "eigentrust", target: "compass-of-trust" },
-
-  // Ch6 -> Ch7 bridge
+  // Ch6 -> Ch7
   { source: "compass-of-trust", target: "missing-layer" },
-
   // Chapter 7 internal
   { source: "missing-layer", target: "tribal-to-global" },
   { source: "tribal-to-global", target: "mycelium-of-trust" },
   { source: "mycelium-of-trust", target: "call-to-action" },
-
-  // Cross-chapter thematic connections
+  // Cross-chapter thematic
   { source: "broken-trust", target: "fragmented-identity" },
   { source: "mycelium-metaphor", target: "graph-architecture" },
   { source: "mycelium-metaphor", target: "mycelium-of-trust" },
@@ -662,8 +1173,28 @@ const links = [
   { source: "call-to-action", target: "reputation-core" }
 ];
 
-// Journey order (sequential narrative)
 const journeyOrder = nodes.map(n => n.id);
+
+// ═══════════════════════════════════════════════
+//  PERSISTENT STATE (localStorage)
+// ═══════════════════════════════════════════════
+const STORAGE_KEY_VISITED = 'rep-visited-nodes';
+const STORAGE_KEY_QUOTES = 'rep-saved-quotes';
+const STORAGE_KEY_TRAIL = 'rep-trail-order';
+
+let visitedNodes = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_VISITED) || '[]'));
+let savedQuotes = JSON.parse(localStorage.getItem(STORAGE_KEY_QUOTES) || '[]');
+let trailOrder = JSON.parse(localStorage.getItem(STORAGE_KEY_TRAIL) || '[]');
+
+function saveVisited() {
+  localStorage.setItem(STORAGE_KEY_VISITED, JSON.stringify([...visitedNodes]));
+}
+function saveQuotes() {
+  localStorage.setItem(STORAGE_KEY_QUOTES, JSON.stringify(savedQuotes));
+}
+function saveTrail() {
+  localStorage.setItem(STORAGE_KEY_TRAIL, JSON.stringify(trailOrder));
+}
 
 // ═══════════════════════════════════════════════
 //  GRAPH SETUP
@@ -674,10 +1205,43 @@ let H = window.innerHeight || 600;
 const svg = d3.select("#graph");
 const g = svg.append("g");
 
-// Node index for quick lookup
+// ── 3D Sphere gradients (one per chapter) ──
+const svgDefs = svg.select("defs");
+Object.entries(CHAPTERS).forEach(([ch, info]) => {
+  const base = d3.color(info.color);
+  // Specular highlight colour (bright, desaturated)
+  const hi = d3.hsl(base);
+  hi.l = Math.min(0.95, hi.l + 0.45);
+  hi.s = Math.max(0, hi.s - 0.2);
+  // Shadow colour
+  const sh = d3.hsl(base);
+  sh.l = Math.max(0.04, sh.l - 0.30);
+  sh.s = Math.min(1, sh.s + 0.1);
+
+  const grad = svgDefs.append("radialGradient")
+    .attr("id", `sphere-ch${ch}`)
+    .attr("cx", "38%").attr("cy", "32%")
+    .attr("r", "62%").attr("fx", "38%").attr("fy", "32%");
+  grad.append("stop").attr("offset", "0%")
+    .attr("stop-color", hi.toString()).attr("stop-opacity", "1");
+  grad.append("stop").attr("offset", "40%")
+    .attr("stop-color", info.color).attr("stop-opacity", "1");
+  grad.append("stop").attr("offset", "100%")
+    .attr("stop-color", sh.toString()).attr("stop-opacity", "1");
+
+  // Rim light gradient (subtle edge glow)
+  const rim = svgDefs.append("radialGradient")
+    .attr("id", `rim-ch${ch}`)
+    .attr("cx", "50%").attr("cy", "50%")
+    .attr("r", "50%");
+  rim.append("stop").attr("offset", "60%").attr("stop-color", "transparent");
+  rim.append("stop").attr("offset", "100%")
+    .attr("stop-color", info.color).attr("stop-opacity", "0.35");
+});
+
 const nodeMap = new Map(nodes.map(n => [n.id, n]));
 
-// Compute adjacency for highlighting
+// Adjacency
 const adjacency = new Map();
 nodes.forEach(n => adjacency.set(n.id, new Set()));
 links.forEach(l => {
@@ -691,7 +1255,7 @@ function nodeRadius(d) {
   return d.size * 8 + 6;
 }
 
-// ── Force simulation ──
+// Force simulation
 const simulation = d3.forceSimulation(nodes)
   .force("link", d3.forceLink(links).id(d => d.id).distance(d => {
     const s = typeof d.source === 'object' ? d.source : nodeMap.get(d.source);
@@ -707,6 +1271,9 @@ const simulation = d3.forceSimulation(nodes)
   .force("collision", d3.forceCollide().radius(d => nodeRadius(d) + 12))
   .force("x", d3.forceX(W / 2).strength(0.03))
   .force("y", d3.forceY(H / 2).strength(0.03));
+
+// ── Trail line (drawn first, behind everything) ──
+const trailPath = g.append("path").attr("class", "trail-line");
 
 // ── Draw links ──
 const linkG = g.append("g").attr("class", "links");
@@ -730,31 +1297,53 @@ const nodeGroups = nodeG.selectAll("g")
     .on("drag", dragged)
     .on("end", dragEnded));
 
-// Outer glow circle
+// Outer atmospheric glow
 nodeGroups.append("circle")
   .attr("class", "node-glow")
-  .attr("r", d => nodeRadius(d) + 8)
+  .attr("r", d => nodeRadius(d) + 12)
   .attr("fill", d => CHAPTERS[d.chapter].color)
-  .attr("opacity", 0.08)
+  .attr("opacity", 0.06)
   .attr("filter", "url(#glow-strong)");
 
-// Pulse ring for active node
+// Rim light (edge glow for 3D depth)
+nodeGroups.append("circle")
+  .attr("class", "node-rim")
+  .attr("r", d => nodeRadius(d))
+  .attr("fill", d => `url(#rim-ch${d.chapter})`)
+  .attr("pointer-events", "none");
+
+// Pulse ring
 nodeGroups.append("circle")
   .attr("class", "node-ring")
-  .attr("r", d => nodeRadius(d) + 14)
+  .attr("r", d => nodeRadius(d) + 16)
   .attr("stroke", d => CHAPTERS[d.chapter].color);
 
-// Main circle
+// Main 3D sphere
 nodeGroups.append("circle")
   .attr("class", "node-circle")
   .attr("r", d => nodeRadius(d))
-  .attr("fill", d => {
-    const c = CHAPTERS[d.chapter].color;
-    return d3.color(c).darker(0.6).toString();
-  })
+  .attr("fill", d => `url(#sphere-ch${d.chapter})`)
   .attr("stroke", d => CHAPTERS[d.chapter].color)
-  .attr("stroke-width", 1.5)
+  .attr("stroke-width", 0.5)
+  .attr("stroke-opacity", 0.4)
   .attr("filter", "url(#glow)");
+
+// Specular highlight (small bright dot, upper-left)
+nodeGroups.append("circle")
+  .attr("class", "node-specular")
+  .attr("r", d => nodeRadius(d) * 0.28)
+  .attr("cx", d => -(nodeRadius(d) * 0.22))
+  .attr("cy", d => -(nodeRadius(d) * 0.26))
+  .attr("fill", "rgba(255,255,255,0.55)")
+  .attr("pointer-events", "none")
+  .attr("filter", "url(#glow-soft)");
+
+// Visited checkmark
+nodeGroups.append("text")
+  .attr("class", "node-visited")
+  .attr("dy", -nodeRadius)
+  .attr("dx", d => nodeRadius(d) - 2)
+  .text("\u2713");
 
 // Labels
 nodeGroups.append("text")
@@ -762,15 +1351,67 @@ nodeGroups.append("text")
   .attr("dy", d => nodeRadius(d) + 14)
   .text(d => d.label);
 
-// ── Zoom ──
-const zoom = d3.zoom()
+// Semantic zoom: inner quote text (hidden until zoom > 2.5)
+nodeGroups.each(function(d) {
+  const r = nodeRadius(d);
+  const maxChars = Math.max(8, Math.floor(r * 1.8 / 3.2));
+  const words = d.quote.split(' ');
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    if ((line + w).length > maxChars) {
+      if (line.trim()) lines.push(line.trim());
+      if (lines.length >= 3) break;
+      line = w + ' ';
+    } else { line += w + ' '; }
+  }
+  if (line.trim() && lines.length < 3) lines.push(line.trim());
+  const shown = lines.slice(0, 3);
+
+  const textG = d3.select(this).append("g").attr("class", "node-inner-text").attr("opacity", 0);
+  const lh = r * 0.36;
+  shown.forEach((ln, i) => {
+    textG.append("text")
+      .attr("text-anchor", "middle").attr("dominant-baseline", "central")
+      .attr("y", -(shown.length - 1) * lh / 2 + i * lh)
+      .attr("font-family", "Inter, sans-serif")
+      .attr("font-size", `${r * 0.21}px`).attr("font-style", "italic")
+      .attr("fill", "rgba(255,255,255,0.82)").text(ln);
+  });
+});
+
+// Apply initial visited state
+function updateVisitedVisuals() {
+  nodeGroups.selectAll(".node-visited")
+    .classed("show", d => visitedNodes.has(d.id));
+  document.getElementById("visited-counter").textContent =
+    visitedNodes.size > 0 ? `${visitedNodes.size}/${nodes.length} explored` : '';
+}
+updateVisitedVisuals();
+
+// Zoom
+const zoomBehavior = d3.zoom()
   .scaleExtent([0.2, 4])
   .on("zoom", (event) => {
     g.attr("transform", event.transform);
   });
-svg.call(zoom);
+svg.call(zoomBehavior);
 
-// ── Tick ──
+// Semantic zoom: fade in inner quote at high zoom
+let _lastZoomK = 1;
+zoomBehavior.on("zoom.semantic", (event) => {
+  const k = event.transform.k;
+  if (k > 2.5 && _lastZoomK <= 2.5) {
+    nodeGroups.selectAll(".node-inner-text").transition().duration(280).attr("opacity", 1);
+    nodeGroups.selectAll(".node-label").transition().duration(200).attr("opacity", 0);
+  } else if (k <= 2.5 && _lastZoomK > 2.5) {
+    nodeGroups.selectAll(".node-inner-text").transition().duration(200).attr("opacity", 0);
+    nodeGroups.selectAll(".node-label").transition().duration(250).attr("opacity", 0.85);
+  }
+  _lastZoomK = k;
+});
+
+// Tick
 simulation.on("tick", () => {
   linkElements
     .attr("x1", d => d.source.x)
@@ -779,9 +1420,11 @@ simulation.on("tick", () => {
     .attr("y2", d => d.target.y);
 
   nodeGroups.attr("transform", d => `translate(${d.x},${d.y})`);
+
+  updateTrailPath();
 });
 
-// ── Drag ──
+// Drag
 function dragStarted(event, d) {
   if (!event.active) simulation.alphaTarget(0.2).restart();
   d.fx = d.x; d.fy = d.y;
@@ -791,7 +1434,26 @@ function dragged(event, d) {
 }
 function dragEnded(event, d) {
   if (!event.active) simulation.alphaTarget(0);
-  d.fx = null; d.fy = null;
+  if (!timelineMode) { d.fx = null; d.fy = null; }
+}
+
+// ═══════════════════════════════════════════════
+//  EXPLORATION TRAIL
+// ═══════════════════════════════════════════════
+
+function updateTrailPath() {
+  if (trailOrder.length < 2) { trailPath.attr("d", ""); return; }
+  const pts = trailOrder.map(id => nodeMap.get(id)).filter(Boolean);
+  if (pts.length < 2) return;
+  const lineGen = d3.line().x(d => d.x).y(d => d.y).curve(d3.curveCatmullRom.alpha(0.5));
+  trailPath.attr("d", lineGen(pts));
+}
+
+function addToTrail(nodeId) {
+  if (trailOrder[trailOrder.length - 1] !== nodeId) {
+    trailOrder.push(nodeId);
+    saveTrail();
+  }
 }
 
 // ═══════════════════════════════════════════════
@@ -801,52 +1463,71 @@ function dragEnded(event, d) {
 let activeNode = null;
 let journeyMode = false;
 let journeyIndex = 0;
+let pathMode = false;   // "source" | "target" | false
+let pathSource = null;
+let pathTarget = null;
+let immersedChapter = null;
 
-// ── Legend ──
+// ── Legend (with chapter immersion) ──
 const legendEl = document.getElementById("legend");
 Object.entries(CHAPTERS).forEach(([ch, info]) => {
   const item = document.createElement("div");
   item.className = "legend-item";
+  item.dataset.chapter = ch;
   item.innerHTML = `<span class="legend-dot" style="background:${info.color}"></span>${info.name}`;
   item.addEventListener("click", () => {
-    document.querySelectorAll(".legend-item").forEach(el => el.classList.remove("active"));
-    item.classList.add("active");
-    highlightChapter(parseInt(ch));
-    setTimeout(() => {
-      item.classList.remove("active");
+    const chNum = parseInt(ch);
+    if (immersedChapter === chNum) {
+      // Exit immersion
+      immersedChapter = null;
+      item.classList.remove("immersed");
       clearHighlight();
-    }, 3000);
+      nodeGroups.style("display", null);
+      linkElements.style("display", null);
+    } else {
+      // Enter chapter immersion
+      if (immersedChapter !== null) {
+        document.querySelector(`.legend-item.immersed`)?.classList.remove("immersed");
+      }
+      immersedChapter = chNum;
+      item.classList.add("immersed");
+      nodeGroups.style("display", d => d.chapter === chNum ? null : "none");
+      linkElements.style("display", d => d.source.chapter === chNum && d.target.chapter === chNum ? null : "none");
+    }
   });
   legendEl.appendChild(item);
 });
 
-function highlightChapter(ch) {
-  nodeGroups.selectAll(".node-circle")
-    .classed("dimmed", d => d.chapter !== ch)
-    .classed("highlighted", d => d.chapter === ch);
-  nodeGroups.selectAll(".node-label")
-    .classed("dimmed", d => d.chapter !== ch)
-    .classed("highlighted", d => d.chapter === ch);
-  linkElements
-    .classed("dimmed", d => d.source.chapter !== ch && d.target.chapter !== ch)
-    .classed("highlighted", d => d.source.chapter === ch || d.target.chapter === ch);
-}
-
 function clearHighlight() {
-  nodeGroups.selectAll(".node-circle").classed("dimmed", false).classed("highlighted", false);
+  nodeGroups.selectAll(".node-circle").classed("dimmed", false).classed("highlighted", false).classed("neighbor-pulse", false).classed("path-node", false);
   nodeGroups.selectAll(".node-label").classed("dimmed", false).classed("highlighted", false);
-  linkElements.classed("dimmed", false).classed("highlighted", false);
+  linkElements.classed("dimmed", false).classed("highlighted", false).classed("path-link", false);
 }
 
 // ── Node click ──
 nodeGroups.on("click", (event, d) => {
   event.stopPropagation();
+  if (pathMode === "source") {
+    pathSource = d.id;
+    pathMode = "target";
+    document.getElementById("path-banner-text").textContent = `Source: ${d.label}. Now click the second node...`;
+    // Highlight source
+    nodeGroups.filter(n => n.id === d.id).select(".node-circle").classed("path-node", true);
+    return;
+  }
+  if (pathMode === "target") {
+    pathTarget = d.id;
+    pathMode = false;
+    document.getElementById("path-banner").classList.remove("visible");
+    showPath(pathSource, pathTarget);
+    return;
+  }
   selectNode(d.id, true);
 });
 
 // ── Hover highlight ──
 nodeGroups.on("mouseenter", (event, d) => {
-  if (activeNode) return;
+  if (activeNode || pathMode) return;
   const neighbors = adjacency.get(d.id);
   nodeGroups.selectAll(".node-circle")
     .classed("dimmed", n => n.id !== d.id && !neighbors.has(n.id));
@@ -859,7 +1540,7 @@ nodeGroups.on("mouseenter", (event, d) => {
 }).on("mouseleave", () => {
   if (activeNode) {
     highlightNode(activeNode);
-  } else {
+  } else if (!pathMode) {
     clearHighlight();
   }
 });
@@ -868,37 +1549,49 @@ function selectNode(nodeId, zoomTo) {
   activeNode = nodeId;
   const d = nodeMap.get(nodeId);
 
-  // Update journey index
+  // Track visit
+  visitedNodes.add(nodeId);
+  saveVisited();
+  addToTrail(nodeId);
+  updateVisitedVisuals();
+
   journeyIndex = journeyOrder.indexOf(nodeId);
 
-  // Highlight
   highlightNode(nodeId);
 
   // Active ring
   nodeGroups.selectAll(".node-ring").classed("active", false);
   nodeGroups.filter(n => n.id === nodeId).select(".node-ring").classed("active", true);
 
-  // Open panel first so offset is correct
+  // Neighbor pulse
+  const neighbors = adjacency.get(nodeId);
+  nodeGroups.selectAll(".node-circle")
+    .classed("neighbor-pulse", n => neighbors.has(n.id) && n.id !== nodeId);
+
   openPanel(d);
 
-  // Zoom
+  // Neural pulse cascade + edge particle burst
+  if (typeof triggerNeuralPulse !== 'undefined') triggerNeuralPulse(nodeId);
+
   if (zoomTo) {
     updateDimensions();
     const scale = 1.2;
     const panelW = 420;
     const availW = W - panelW;
     svg.transition().duration(600)
-      .call(zoom.transform, d3.zoomIdentity
+      .call(zoomBehavior.transform, d3.zoomIdentity
         .translate(availW / 2, H / 2)
         .scale(scale)
         .translate(-d.x, -d.y));
   }
 
-  // Progress
   updateProgress();
-
-  // Journey nav
   updateJourneyNav();
+
+  // Check if all visited
+  if (visitedNodes.size === nodes.length) {
+    setTimeout(showSummary, 800);
+  }
 }
 
 function highlightNode(nodeId) {
@@ -920,17 +1613,29 @@ function openPanel(d) {
   const content = document.getElementById("panel-content");
   const ch = CHAPTERS[d.chapter];
   const neighbors = adjacency.get(d.id);
+  const isBookmarked = savedQuotes.some(q => q.nodeId === d.id);
 
   const connectionsHTML = [...neighbors].map(nId => {
     const n = nodeMap.get(nId);
-    return `<span class="panel-connection" data-id="${nId}" style="border-color:${CHAPTERS[n.chapter].color}30">${n.label}</span>`;
+    const visited = visitedNodes.has(nId) ? ' \u2713' : '';
+    return `<span class="panel-connection" data-id="${nId}" style="border-color:${CHAPTERS[n.chapter].color}30">${n.label}${visited}</span>`;
   }).join("");
 
   content.innerHTML = `
     <div class="panel-chapter" style="color:${ch.color}">Chapter ${d.chapter}: ${ch.name}</div>
     <div class="panel-title">${d.label}</div>
-    <div class="panel-quote">${d.quote}</div>
+    <div class="panel-quote-row">
+      <div class="panel-quote">${d.quote}</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" data-node="${d.id}" title="${isBookmarked ? 'Remove from saved quotes' : 'Save this quote'}">&#9829;</button>
+        <button class="share-quote-btn" data-node="${d.id}" title="Share on X">𝕏</button>
+      </div>
+    </div>
     <div class="panel-description">${d.description}</div>
+    ${d.deeper ? `
+      <button class="deeper-toggle" id="deeper-btn"><span class="arrow">\u25B6</span> Go deeper</button>
+      <div class="deeper-section" id="deeper-content">${d.deeper}</div>
+    ` : ''}
     <div class="panel-connections-title">Connected Ideas</div>
     <div>${connectionsHTML}</div>
   `;
@@ -940,7 +1645,40 @@ function openPanel(d) {
     el.addEventListener("click", () => selectNode(el.dataset.id, true));
   });
 
+  // Bookmark toggle
+  const bmBtn = content.querySelector(".bookmark-btn");
+  if (bmBtn) {
+    bmBtn.addEventListener("click", () => {
+      toggleBookmark(d.id, d.quote, d.label, ch.name);
+      bmBtn.classList.toggle("bookmarked");
+      bmBtn.title = bmBtn.classList.contains("bookmarked") ? 'Remove from saved quotes' : 'Save this quote';
+    });
+  }
+
+  // Share quote on X
+  const shareBtn = content.querySelector(".share-quote-btn");
+  if (shareBtn) {
+    shareBtn.addEventListener("click", () => {
+      const tweet = `"${d.quote}"\n\n— ${d.label}, REP Manifesto\n\n${location.origin + location.pathname}#${d.id}`;
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`, '_blank');
+    });
+  }
+
+  // Go deeper toggle
+  const deeperBtn = content.querySelector("#deeper-btn");
+  const deeperContent = content.querySelector("#deeper-content");
+  if (deeperBtn && deeperContent) {
+    deeperBtn.addEventListener("click", () => {
+      deeperBtn.classList.toggle("open");
+      deeperContent.classList.toggle("show");
+    });
+  }
+
+  panel.style.setProperty('--panel-accent', ch.color);
   panel.classList.add("open");
+
+  // Update URL hash for deep linking / shareability
+  history.replaceState(null, '', '#' + d.id);
 }
 
 function closePanel() {
@@ -948,6 +1686,7 @@ function closePanel() {
   activeNode = null;
   clearHighlight();
   nodeGroups.selectAll(".node-ring").classed("active", false);
+  nodeGroups.selectAll(".node-circle").classed("neighbor-pulse", false);
   if (!journeyMode) {
     document.getElementById("journey-nav").classList.remove("visible");
   }
@@ -955,16 +1694,196 @@ function closePanel() {
 
 document.getElementById("panel-close").addEventListener("click", closePanel);
 svg.on("click", (event) => {
-  // Only close panel when clicking the SVG background directly (not during zoom or on nodes)
+  if (pathMode && event.target === svg.node()) {
+    cancelPathMode();
+    return;
+  }
   if (activeNode && event.target === svg.node()) {
-    if (journeyMode) {
-      stopJourney();
-    }
+    if (journeyMode) stopJourney();
     closePanel();
   }
 });
 
-// ── Journey ──
+// ═══════════════════════════════════════════════
+//  BOOKMARKS
+// ═══════════════════════════════════════════════
+
+function toggleBookmark(nodeId, quote, label, chapterName) {
+  const idx = savedQuotes.findIndex(q => q.nodeId === nodeId);
+  if (idx >= 0) {
+    savedQuotes.splice(idx, 1);
+  } else {
+    savedQuotes.push({ nodeId, quote, label, chapterName });
+  }
+  saveQuotes();
+}
+
+function renderQuotesDrawer() {
+  const list = document.getElementById("quotes-list");
+  if (savedQuotes.length === 0) {
+    list.innerHTML = '<div id="quotes-empty">No saved quotes yet.<br>Click the \u2764 next to a quote to save it.</div>';
+    return;
+  }
+  list.innerHTML = savedQuotes.map((q, i) => `
+    <div class="saved-quote">
+      <div class="saved-quote-source">${q.chapterName} \u2014 ${q.label}</div>
+      <div class="saved-quote-text">\u201C${q.quote}\u201D</div>
+      <button class="saved-quote-remove" data-idx="${i}">\u00d7 Remove</button>
+    </div>
+  `).join("");
+  list.querySelectorAll(".saved-quote-remove").forEach(btn => {
+    btn.addEventListener("click", () => {
+      savedQuotes.splice(parseInt(btn.dataset.idx), 1);
+      saveQuotes();
+      renderQuotesDrawer();
+    });
+  });
+}
+
+document.getElementById("btn-quotes").addEventListener("click", () => {
+  renderQuotesDrawer();
+  document.getElementById("quotes-drawer").classList.toggle("open");
+});
+document.getElementById("quotes-close").addEventListener("click", () => {
+  document.getElementById("quotes-drawer").classList.remove("open");
+});
+
+// ═══════════════════════════════════════════════
+//  PATH FINDER (BFS)
+// ═══════════════════════════════════════════════
+
+function startPathMode() {
+  pathMode = "source";
+  pathSource = null;
+  pathTarget = null;
+  document.getElementById("path-banner-text").textContent = "Click the first node...";
+  document.getElementById("path-banner").classList.add("visible");
+  document.getElementById("path-result").classList.remove("visible");
+  document.getElementById("btn-path").classList.add("active");
+  clearHighlight();
+  closePanel();
+}
+
+function cancelPathMode() {
+  pathMode = false;
+  pathSource = null;
+  pathTarget = null;
+  document.getElementById("path-banner").classList.remove("visible");
+  document.getElementById("path-result").classList.remove("visible");
+  document.getElementById("btn-path").classList.remove("active");
+  clearHighlight();
+}
+
+function bfs(startId, endId) {
+  const visited = new Set();
+  const queue = [[startId]];
+  visited.add(startId);
+  while (queue.length > 0) {
+    const path = queue.shift();
+    const node = path[path.length - 1];
+    if (node === endId) return path;
+    for (const neighbor of adjacency.get(node)) {
+      if (!visited.has(neighbor)) {
+        visited.add(neighbor);
+        queue.push([...path, neighbor]);
+      }
+    }
+  }
+  return null;
+}
+
+function showPath(sourceId, targetId) {
+  const path = bfs(sourceId, targetId);
+  if (!path) {
+    document.getElementById("path-banner-text").textContent = "No path found!";
+    document.getElementById("path-banner").classList.add("visible");
+    setTimeout(cancelPathMode, 2000);
+    return;
+  }
+
+  // Highlight path nodes and links
+  const pathSet = new Set(path);
+  const pathEdges = new Set();
+  for (let i = 0; i < path.length - 1; i++) {
+    pathEdges.add(path[i] + "|" + path[i + 1]);
+    pathEdges.add(path[i + 1] + "|" + path[i]);
+  }
+
+  nodeGroups.selectAll(".node-circle")
+    .classed("dimmed", n => !pathSet.has(n.id))
+    .classed("path-node", n => pathSet.has(n.id));
+  nodeGroups.selectAll(".node-label")
+    .classed("dimmed", n => !pathSet.has(n.id))
+    .classed("highlighted", n => pathSet.has(n.id));
+  linkElements
+    .classed("dimmed", l => !pathEdges.has(l.source.id + "|" + l.target.id))
+    .classed("path-link", l => pathEdges.has(l.source.id + "|" + l.target.id));
+
+  // Show path result bar
+  const resultEl = document.getElementById("path-result");
+  resultEl.innerHTML = path.map((nId, i) => {
+    const n = nodeMap.get(nId);
+    const ch = CHAPTERS[n.chapter];
+    const arrow = i < path.length - 1 ? '<span class="path-arrow">\u2192</span>' : '';
+    return `<span class="path-step" data-id="${nId}" style="background:${ch.color}22;color:${ch.color};border:1px solid ${ch.color}44">${n.label}</span>${arrow}`;
+  }).join("");
+  resultEl.classList.add("visible");
+
+  resultEl.querySelectorAll(".path-step").forEach(el => {
+    el.addEventListener("click", () => {
+      cancelPathMode();
+      selectNode(el.dataset.id, true);
+    });
+  });
+
+  document.getElementById("btn-path").classList.remove("active");
+
+  // Zoom to fit path
+  const pathNodes = path.map(id => nodeMap.get(id));
+  const xs = pathNodes.map(n => n.x);
+  const ys = pathNodes.map(n => n.y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  updateDimensions();
+  svg.transition().duration(600)
+    .call(zoomBehavior.transform, d3.zoomIdentity
+      .translate(W / 2, H / 2)
+      .scale(0.9)
+      .translate(-cx, -cy));
+}
+
+document.getElementById("btn-path").addEventListener("click", () => {
+  if (pathMode) {
+    cancelPathMode();
+  } else {
+    startPathMode();
+  }
+});
+document.getElementById("cancel-path").addEventListener("click", cancelPathMode);
+
+// ═══════════════════════════════════════════════
+//  SURPRISE ME
+// ═══════════════════════════════════════════════
+
+document.getElementById("btn-surprise").addEventListener("click", () => {
+  // Prefer unvisited nodes
+  const unvisited = nodes.filter(n => !visitedNodes.has(n.id));
+  const pool = unvisited.length > 0 ? unvisited : nodes;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  // Exit immersion if active
+  if (immersedChapter !== null) {
+    document.querySelector('.legend-item.immersed')?.classList.remove('immersed');
+    immersedChapter = null;
+    nodeGroups.style("display", null);
+    linkElements.style("display", null);
+  }
+  selectNode(pick.id, true);
+});
+
+// ═══════════════════════════════════════════════
+//  JOURNEY
+// ═══════════════════════════════════════════════
+
 function startJourney() {
   journeyMode = true;
   journeyIndex = 0;
@@ -1024,13 +1943,23 @@ document.getElementById("journey-next").addEventListener("click", journeyNext);
 document.getElementById("btn-reset").addEventListener("click", () => {
   closePanel();
   stopJourney();
+  cancelPathMode();
+  if (galaxyMode) toggleGalaxy();
+  if (timelineMode) toggleTimeline();
+  if (immersedChapter !== null) {
+    document.querySelector('.legend-item.immersed')?.classList.remove('immersed');
+    immersedChapter = null;
+    nodeGroups.style("display", null);
+    linkElements.style("display", null);
+  }
   svg.transition().duration(600)
-    .call(zoom.transform, d3.zoomIdentity.translate(0, 0).scale(1));
+    .call(zoomBehavior.transform, d3.zoomIdentity.translate(0, 0).scale(1));
 });
 
 // ── Keyboard ──
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (pathMode) { cancelPathMode(); return; }
     closePanel();
     if (journeyMode) stopJourney();
   }
@@ -1048,7 +1977,139 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// ── Intro ──
+// ═══════════════════════════════════════════════
+//  JOURNEY SUMMARY
+// ═══════════════════════════════════════════════
+
+let summaryShown = false;
+function showSummary() {
+  if (summaryShown) return;
+  summaryShown = true;
+  const box = document.getElementById("summary-box");
+  const chaptersVisited = new Set(nodes.filter(n => visitedNodes.has(n.id)).map(n => n.chapter)).size;
+
+  let quotesHTML = '';
+  if (savedQuotes.length > 0) {
+    quotesHTML = `
+      <div class="summary-quotes">
+        <h4>Your Collected Quotes</h4>
+        ${savedQuotes.map(q => `
+          <div class="summary-quote-item">
+            <p>\u201C${q.quote}\u201D</p>
+            <small>\u2014 ${q.label}</small>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  box.innerHTML = `
+    <h2>Journey <span>Complete</span></h2>
+    <p style="color:#6b7a90;margin-top:8px">You\u2019ve explored every idea in the REP Manifesto.</p>
+    <div class="summary-stats">
+      <div class="summary-stat">
+        <div class="summary-stat-num">${visitedNodes.size}</div>
+        <div class="summary-stat-label">Ideas Explored</div>
+      </div>
+      <div class="summary-stat">
+        <div class="summary-stat-num">${chaptersVisited}</div>
+        <div class="summary-stat-label">Chapters</div>
+      </div>
+      <div class="summary-stat">
+        <div class="summary-stat-num">${savedQuotes.length}</div>
+        <div class="summary-stat-label">Quotes Saved</div>
+      </div>
+    </div>
+    ${quotesHTML}
+    <button id="summary-close">Continue Exploring</button>
+  `;
+
+  document.getElementById("summary-overlay").classList.add("visible");
+  document.getElementById("summary-close").addEventListener("click", () => {
+    document.getElementById("summary-overlay").classList.remove("visible");
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  CURSOR TRAILS (Mycelium Tendrils)
+// ═══════════════════════════════════════════════
+
+const cursorCanvas = document.getElementById("cursor-canvas");
+const ctx = cursorCanvas.getContext("2d");
+let mouseX = -100, mouseY = -100;
+const particles = [];
+const MAX_PARTICLES = 40;
+
+function resizeCanvas() {
+  cursorCanvas.width = window.innerWidth;
+  cursorCanvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+document.addEventListener("mousemove", (e) => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  // Spawn particles
+  if (particles.length < MAX_PARTICLES && Math.random() < 0.4) {
+    particles.push({
+      x: mouseX + (Math.random() - 0.5) * 12,
+      y: mouseY + (Math.random() - 0.5) * 12,
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: (Math.random() - 0.5) * 0.8,
+      life: 1,
+      decay: 0.008 + Math.random() * 0.015,
+      size: 1 + Math.random() * 2
+    });
+  }
+});
+
+function animateCursor() {
+  ctx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= p.decay;
+
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(19,119,234,${p.life * 0.4})`;
+    ctx.fill();
+  }
+
+  // Draw faint connecting lines between close particles
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 50) {
+        const alpha = (1 - dist / 50) * Math.min(particles[i].life, particles[j].life) * 0.25;
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(19,119,234,${alpha})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+
+// ═══════════════════════════════════════════════
+//  INTRO
+// ═══════════════════════════════════════════════
+
 document.getElementById("intro-journey").addEventListener("click", () => {
   document.getElementById("intro-overlay").classList.add("hidden");
   setTimeout(startJourney, 500);
@@ -1057,7 +2118,10 @@ document.getElementById("intro-explore").addEventListener("click", () => {
   document.getElementById("intro-overlay").classList.add("hidden");
 });
 
-// ── Resize ──
+// ═══════════════════════════════════════════════
+//  RESIZE & INIT
+// ═══════════════════════════════════════════════
+
 function updateDimensions() {
   W = window.innerWidth || 800;
   H = window.innerHeight || 600;
@@ -1065,12 +2129,27 @@ function updateDimensions() {
 window.addEventListener("resize", () => {
   updateDimensions();
   simulation.force("center", d3.forceCenter(W / 2, H / 2));
-  simulation.force("x", d3.forceX(W / 2).strength(0.03));
-  simulation.force("y", d3.forceY(H / 2).strength(0.03));
+  if (galaxyMode) {
+    const pos = chapterRingPositions();
+    simulation.force("x", d3.forceX(d => pos[d.chapter].x).strength(0.55));
+    simulation.force("y", d3.forceY(d => pos[d.chapter].y).strength(0.55));
+  } else if (timelineMode) {
+    const byChapter = {};
+    Object.keys(CHAPTERS).forEach(ch => { byChapter[ch] = []; });
+    nodes.forEach(n => byChapter[n.chapter].push(n));
+    const marginX = 90, xStep = (W - marginX * 2) / 6, yMid = H / 2, spread = 80;
+    nodes.forEach(n => {
+      const list = byChapter[n.chapter], idx = list.indexOf(n), total = list.length;
+      n.fx = marginX + (n.chapter - 1) * xStep;
+      n.fy = yMid + (idx - (total - 1) / 2) * (spread / Math.max(total - 1, 1));
+    });
+  } else {
+    simulation.force("x", d3.forceX(W / 2).strength(0.03));
+    simulation.force("y", d3.forceY(H / 2).strength(0.03));
+  }
   simulation.alpha(0.3).restart();
 });
 
-// ── Init dimensions after layout ──
 requestAnimationFrame(() => {
   updateDimensions();
   simulation.force("center", d3.forceCenter(W / 2, H / 2));
@@ -1078,6 +2157,359 @@ requestAnimationFrame(() => {
   simulation.force("y", d3.forceY(H / 2).strength(0.03));
   simulation.alpha(1).restart();
 });
+
+// ═══════════════════════════════════════════════
+//  C. EDGE PARTICLES — neural network synapses
+// ═══════════════════════════════════════════════
+
+const edgeCanvas = document.getElementById("edge-canvas");
+const edgeCtx = edgeCanvas.getContext("2d");
+const edgeParticles = [];
+const MAX_EP = 180;
+
+function resizeEdgeCanvas() {
+  edgeCanvas.width = window.innerWidth;
+  edgeCanvas.height = window.innerHeight;
+}
+resizeEdgeCanvas();
+window.addEventListener("resize", resizeEdgeCanvas);
+
+function spawnEdgeParticle(link, burst) {
+  if (edgeParticles.length >= MAX_EP) return;
+  const s = link.source, t = link.target;
+  if (typeof s !== 'object' || !s.x) return;
+  const ch = s.chapter || 1;
+  edgeParticles.push({
+    link, progress: burst ? Math.random() * 0.2 : Math.random(),
+    speed: (0.0018 + Math.random() * 0.003) * (burst ? 2.5 : 1),
+    color: CHAPTERS[ch].color,
+    size: burst ? (1.5 + Math.random() * 2) : (0.7 + Math.random() * 0.8),
+    burst: !!burst
+  });
+}
+
+function burstEdgeParticles(nodeId) {
+  links.forEach(lk => {
+    const sId = typeof lk.source === 'object' ? lk.source.id : lk.source;
+    const tId = typeof lk.target === 'object' ? lk.target.id : lk.target;
+    if (sId === nodeId || tId === nodeId) {
+      for (let i = 0; i < 10; i++) spawnEdgeParticle(lk, true);
+    }
+  });
+}
+
+(function animateEdgeParticles() {
+  edgeCtx.clearRect(0, 0, edgeCanvas.width, edgeCanvas.height);
+
+  // Ambient spawning
+  if (edgeParticles.length < MAX_EP * 0.55 && Math.random() < 0.5 && links.length) {
+    spawnEdgeParticle(links[Math.floor(Math.random() * links.length)], false);
+  }
+
+  const transform = d3.zoomTransform(svg.node());
+
+  for (let i = edgeParticles.length - 1; i >= 0; i--) {
+    const p = edgeParticles[i];
+    p.progress += p.speed;
+    if (p.progress > 1) { edgeParticles.splice(i, 1); continue; }
+
+    const s = p.link.source, t = p.link.target;
+    const sx = s.x || 0, sy = s.y || 0, tx = t.x || 0, ty = t.y || 0;
+    const svgX = sx + (tx - sx) * p.progress;
+    const svgY = sy + (ty - sy) * p.progress;
+    const [px, py] = transform.apply([svgX, svgY]);
+
+    const opacity = Math.sin(p.progress * Math.PI) * (p.burst ? 0.9 : 0.45);
+    const c = d3.color(p.color);
+    edgeCtx.beginPath();
+    edgeCtx.arc(px, py, p.size, 0, Math.PI * 2);
+    edgeCtx.fillStyle = `rgba(${c.r},${c.g},${c.b},${opacity})`;
+    edgeCtx.fill();
+  }
+
+  requestAnimationFrame(animateEdgeParticles);
+})();
+
+// ═══════════════════════════════════════════════
+//  B. NEURAL PULSE — cascading click wave
+// ═══════════════════════════════════════════════
+
+function triggerNeuralPulse(startId) {
+  burstEdgeParticles(startId);
+
+  const seen = new Set([startId]);
+  let frontier = [startId];
+  const waves = [];
+
+  for (let depth = 0; depth < 4; depth++) {
+    const next = [];
+    frontier.forEach(id => {
+      (adjacency.get(id) || []).forEach(nId => {
+        if (!seen.has(nId)) { seen.add(nId); next.push(nId); }
+      });
+    });
+    if (!next.length) break;
+    waves.push(next);
+    frontier = next;
+  }
+
+  waves.forEach((ids, depth) => {
+    setTimeout(() => {
+      ids.forEach(id => {
+        const ng = nodeGroups.filter(n => n.id === id);
+        ng.select(".node-glow")
+          .interrupt()
+          .transition().duration(60).attr("opacity", 0.45)
+          .transition().duration(550).attr("opacity", 0.06);
+        ng.select(".node-specular")
+          .interrupt()
+          .transition().duration(60).attr("fill", "rgba(255,255,255,0.9)")
+          .transition().duration(500).attr("fill", "rgba(255,255,255,0.55)");
+        burstEdgeParticles(id);
+      });
+    }, (depth + 1) * 190);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  A. GALAXY MODE — chapter constellation clusters
+// ═══════════════════════════════════════════════
+
+let galaxyMode = false;
+let timelineMode = false;
+const galaxyStarG = g.insert("g", ".links").attr("class", "galaxy-stars");
+
+const ERA_LABELS = {
+  1: ['Ancient', 'Foundations'],
+  2: ['Historical', 'Evolution'],
+  3: ['Digital', 'Age'],
+  4: ['REP', 'Protocol'],
+  5: ['Liquid', 'Reputation'],
+  6: ['AI', 'Agents'],
+  7: ['Future', 'Mycelium']
+};
+
+function chapterRingPositions() {
+  const cx = W / 2, cy = H / 2;
+  const r = Math.min(W, H) * 0.31;
+  const out = {};
+  Object.keys(CHAPTERS).forEach((ch, i) => {
+    const angle = (i / 7) * Math.PI * 2 - Math.PI / 2;
+    out[ch] = { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+  });
+  return out;
+}
+
+function toggleGalaxy() {
+  if (timelineMode) toggleTimeline();
+  galaxyMode = !galaxyMode;
+  document.getElementById("btn-galaxy").classList.toggle("active", galaxyMode);
+  galaxyStarG.selectAll("*").remove();
+
+  if (galaxyMode) {
+    const pos = chapterRingPositions();
+
+    // Draw chapter stars
+    Object.entries(CHAPTERS).forEach(([ch, info]) => {
+      const { x, y } = pos[ch];
+      const sg = galaxyStarG.append("g").attr("transform", `translate(${x},${y})`);
+      sg.append("circle").attr("r", 30).attr("fill", info.color).attr("opacity", 0.07).attr("filter", "url(#glow-strong)");
+      sg.append("circle").attr("r", 14).attr("fill", d3.color(info.color).darker(1).toString())
+        .attr("stroke", info.color).attr("stroke-width", 1).attr("opacity", 0.65);
+      sg.append("text").attr("class", "chapter-star-label").attr("text-anchor", "middle")
+        .attr("dominant-baseline", "central").attr("fill", info.color).attr("font-size", "6.5px")
+        .attr("font-weight", "700").attr("font-family", "Inter,sans-serif").text(`Ch.${ch}`);
+      sg.append("text").attr("class", "chapter-star-label").attr("text-anchor", "middle")
+        .attr("dy", "22px").attr("fill", info.color).attr("opacity", 0.65)
+        .attr("font-size", "7px").attr("font-weight", "500").attr("font-family", "Inter,sans-serif")
+        .text(info.name);
+    });
+
+    simulation
+      .force("x", d3.forceX(d => pos[d.chapter].x).strength(0.55))
+      .force("y", d3.forceY(d => pos[d.chapter].y).strength(0.55))
+      .force("charge", d3.forceManyBody().strength(-80))
+      .alpha(1).restart();
+  } else {
+    simulation
+      .force("x", d3.forceX(W / 2).strength(0.03))
+      .force("y", d3.forceY(H / 2).strength(0.03))
+      .force("charge", d3.forceManyBody().strength(-420).distanceMax(500))
+      .alpha(1).restart();
+  }
+}
+
+document.getElementById("btn-galaxy").addEventListener("click", toggleGalaxy);
+
+// ═══════════════════════════════════════════════
+//  E. TIMELINE MODE — ideas arranged by era
+// ═══════════════════════════════════════════════
+
+const timelineAxisG = g.append("g").attr("class", "timeline-axis");
+
+function toggleTimeline() {
+  if (galaxyMode) toggleGalaxy();
+  timelineMode = !timelineMode;
+  document.getElementById("btn-timeline").classList.toggle("active", timelineMode);
+  timelineAxisG.selectAll("*").remove();
+
+  if (timelineMode) {
+    const byChapter = {};
+    Object.keys(CHAPTERS).forEach(ch => { byChapter[ch] = []; });
+    nodes.forEach(n => byChapter[n.chapter].push(n));
+
+    const marginX = 90, usableW = W - marginX * 2;
+    const xStep = usableW / 6;
+    const yMid = H / 2;
+    const spread = 80;
+
+    nodes.forEach(n => {
+      const list = byChapter[n.chapter];
+      const idx = list.indexOf(n);
+      const total = list.length;
+      n.fx = marginX + (n.chapter - 1) * xStep;
+      n.fy = yMid + (idx - (total - 1) / 2) * (spread / Math.max(total - 1, 1));
+    });
+    simulation.alpha(0.7).restart();
+
+    // Draw axis line
+    const axisY = H * 0.83;
+    timelineAxisG.append("line")
+      .attr("x1", marginX - 20).attr("y1", axisY)
+      .attr("x2", W - marginX + 20).attr("y2", axisY)
+      .attr("stroke", "rgba(255,255,255,0.07)").attr("stroke-width", 1);
+
+    Object.entries(CHAPTERS).forEach(([ch, info]) => {
+      const x = marginX + (parseInt(ch) - 1) * xStep;
+      timelineAxisG.append("line")
+        .attr("x1", x).attr("y1", axisY - 6)
+        .attr("x2", x).attr("y2", axisY + 6)
+        .attr("stroke", info.color).attr("stroke-width", 1).attr("opacity", 0.6);
+      const lb = timelineAxisG.append("text")
+        .attr("text-anchor", "middle").attr("x", x).attr("y", axisY + 16)
+        .attr("font-family", "Inter,sans-serif").attr("fill", info.color).attr("opacity", 0.55);
+      ERA_LABELS[ch].forEach((line, i) =>
+        lb.append("tspan").attr("x", x).attr("dy", i === 0 ? "0" : "1.2em").attr("font-size", "7.5px").text(line));
+    });
+
+  } else {
+    nodes.forEach(n => { n.fx = null; n.fy = null; });
+    simulation.alpha(0.7).restart();
+  }
+}
+
+document.getElementById("btn-timeline").addEventListener("click", toggleTimeline);
+
+// ═══════════════════════════════════════════════
+//  URL DEEP LINKING
+// ═══════════════════════════════════════════════
+
+// Hash is written inside openPanel. On load, check for incoming hash to open that node directly.
+setTimeout(() => {
+  const hash = location.hash.slice(1);
+  if (hash && nodeMap && nodeMap.has(hash)) {
+    document.getElementById("intro-overlay").classList.add("hidden");
+    selectNode(hash, true);
+  }
+}, 1800);
+
+// ═══════════════════════════════════════════════
+//  REP PERSONA SYSTEM
+// ═══════════════════════════════════════════════
+
+const PERSONAS = {
+  1: { emoji: "🌱", name: "The Origin Seeker", rank: "branding/ranks/Frame 2087325987.svg", desc: "You're drawn to the roots. You understand that reputation isn't a modern invention — it's the oldest social algorithm humans ever wrote. You see civilization as a trust experiment still running." },
+  2: { emoji: "📜", name: "The Chronicler", rank: "branding/ranks/Frame 2087325988.svg", desc: "You see patterns across centuries. From oral traditions to the printing press to blockchain, you trace how trust has always shaped civilizations — and how it always will." },
+  3: { emoji: "🔍", name: "The Diagnostician", rank: "branding/ranks/Frame 2087325989.svg", desc: "You've mapped the fractures. Fragmented identities, bot armies, walled gardens — you see the internet's trust crisis with unusual clarity. The first step to fixing something is naming it." },
+  4: { emoji: "⚡", name: "The Protocol Builder", rank: "branding/ranks/Frame 2087325990.svg", desc: "You think in systems. You see REP not just as a product but as infrastructure — the missing coordination layer the internet has been waiting for. You build the roads others will travel." },
+  5: { emoji: "💧", name: "The Liquid Thinker", rank: "branding/ranks/Frame 2087325991.svg", desc: "You flow between contexts. You grasp that reputation shouldn't be rigid or owned — it should move, adapt, and compound across every space you inhabit. Identity is fluid, and that's its power." },
+  6: { emoji: "🤖", name: "The Agent Whisperer", rank: "branding/ranks/Frame 2087325992.svg", desc: "You're already living in the multi-agent future. When trillions of AI agents need trust rails to operate, you'll be the one who understood why the compass of trust had to be built first." },
+  7: { emoji: "🍄", name: "The Mycelium Mind", rank: "branding/ranks/Frame 2087325993.svg", desc: "You think in invisible networks. Beneath every great civilization runs a web of trust connecting strangers across time — and you're one of the nodes making the next layer possible." }
+};
+
+function computePersona() {
+  const chapterCounts = {};
+  for (let c = 1; c <= 7; c++) chapterCounts[c] = 0;
+  visitedNodes.forEach(id => {
+    const n = nodeMap.get(id);
+    if (n) chapterCounts[n.chapter]++;
+  });
+  let topChapter = 1, topCount = 0;
+  for (let c = 1; c <= 7; c++) {
+    if (chapterCounts[c] >= topCount) { topCount = chapterCounts[c]; topChapter = c; }
+  }
+  return PERSONAS[topChapter];
+}
+
+function showPersona() {
+  const p = computePersona();
+  const chaptersVisited = new Set([...visitedNodes].map(id => { const n = nodeMap.get(id); return n ? n.chapter : null; }).filter(Boolean)).size;
+  document.getElementById("persona-rank-banner").src = p.rank;
+  document.getElementById("persona-emoji").textContent = p.emoji;
+  document.getElementById("persona-name").textContent = p.name;
+  document.getElementById("persona-desc").textContent = p.desc;
+  document.getElementById("persona-explored").textContent = visitedNodes.size;
+  document.getElementById("persona-chapters").textContent = chaptersVisited;
+  document.getElementById("persona-overlay").classList.add("visible");
+
+  document.getElementById("persona-share").onclick = () => {
+    const tweet = `I explored the REP Manifesto and my identity is "${p.emoji} ${p.name}"\n\n${p.desc.slice(0, 100)}...\n\nDiscover yours: ${location.origin + location.pathname}`;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`, '_blank');
+  };
+  document.getElementById("persona-dismiss").onclick = closePersona;
+  document.getElementById("persona-close").onclick = closePersona;
+}
+
+function closePersona() {
+  document.getElementById("persona-overlay").classList.remove("visible");
+}
+
+document.getElementById("persona-overlay").addEventListener("click", e => {
+  if (e.target === document.getElementById("persona-overlay")) closePersona();
+});
+
+// Show "My Identity" button once 7+ nodes visited
+function maybeShowPersonaBtn() {
+  if (visitedNodes.size >= 7) {
+    document.getElementById("btn-persona").style.display = "";
+  }
+}
+
+document.getElementById("btn-persona").addEventListener("click", showPersona);
+
+// Show persona button as soon as visited counter updates past threshold
+const counterEl = document.getElementById("visited-counter");
+if (counterEl) {
+  new MutationObserver(() => maybeShowPersonaBtn()).observe(counterEl, { childList: true, characterData: true, subtree: true });
+}
+// Also call immediately in case nodes were already visited (returning user)
+maybeShowPersonaBtn();
+
+// ═══════════════════════════════════════════════
+//  SHARE JOURNEY (on summary overlay)
+// ═══════════════════════════════════════════════
+
+// Patch the summary overlay to inject a share button after it's shown
+const summaryOverlayEl = document.getElementById("summary-overlay");
+new MutationObserver(() => {
+  if (summaryOverlayEl.classList.contains("visible")) {
+    if (!document.getElementById("share-journey-btn")) {
+      const p = computePersona();
+      const chaptersVisited = new Set([...visitedNodes].map(id => { const n = nodeMap.get(id); return n ? n.chapter : null; }).filter(Boolean)).size;
+      const btn = document.createElement("button");
+      btn.id = "share-journey-btn";
+      btn.className = "intro-btn secondary";
+      btn.style.cssText = "margin-top:12px;display:block;width:100%;text-align:center";
+      btn.textContent = "Share on X";
+      btn.onclick = () => {
+        const tweet = `I just explored all ${visitedNodes.size} ideas in the REP Manifesto and became "${p.emoji} ${p.name}" — ${chaptersVisited}/7 chapters.\n\nReputation is the missing coordination layer of the internet.\n\n${location.origin + location.pathname}`;
+        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`, '_blank');
+      };
+      const closeBtn = document.getElementById("summary-close");
+      if (closeBtn) closeBtn.parentNode.insertBefore(btn, closeBtn.nextSibling);
+    }
+  }
+}).observe(summaryOverlayEl, { attributes: true, attributeFilter: ["class"] });
 </script>
 </body>
 </html>
